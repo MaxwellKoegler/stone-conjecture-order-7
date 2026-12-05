@@ -1,0 +1,3 @@
+O types 382 rc-types 205 TV [(-1, 1, 1, 0), (-1, 1, 1, 1), (1, 0, -1, 1), (1, 1, -1, 1)] time 3
+reasons {'P:break': 348945, 'P:cut+': 147673, 'LCP': 7290, 'P:cut-': 100667, 'P:peel': 852360} time 11
+SURVIVORS 0

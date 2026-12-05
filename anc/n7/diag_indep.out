@@ -1,0 +1,8 @@
+0 r_k=0 det= c0*d01*r10  entry= -r13/r10  OK
+0 dZZ=0 det= c0*d01*r10  entry= -r13/r10  OK
+1 r_k=0 det= c1*d01*r11  entry= -r10/r11  OK
+1 dZZ=0 det= c1*d01*r11  entry= -r10/r11  OK
+2 r_k=0 det= c2*d01*r12  entry= -r11/r12  OK
+2 dZZ=0 det= c2*d01*r12  entry= -r11/r12  OK
+3 r_k=0 det= c3*d01*r13  entry= -r12/r13  OK
+3 dZZ=0 det= c3*d01*r13  entry= -r12/r13  OK

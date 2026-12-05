@@ -1,0 +1,3 @@
+O X rows 20
+all-X survivors (multisets, engine filters in frame M) 1
+   [((-1, 0, 0, 0), (0, 0, 0, 1)), ((0, 0, -1, 0), (0, 1, 0, 0)), ((0, 0, 1, -1), (0, 0, -1, 0)), ((1, -1, 0, 0), (-1, 0, 0, 0))]  kinds in M^a: ['W', 'W', 'X', 'X']

@@ -1,0 +1,960 @@
+\documentclass[11pt]{amsart}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+% ------------------------------------------------------------------
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem*{maintheorem}{Main Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Ez}{\mathbf{E}_0}
+\newcommand{\Ezf}{\mathbf{E}_0^f}
+\newcommand{\Qz}{\mathbf{Q}_0}
+\newcommand{\Pz}{\mathbf{P}_0}
+\newcommand{\LCP}{\mathrm{LCP}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\nxt}{\operatorname{next}}
+\newcommand{\ct}{\tilde c}
+\newcommand{\rt}{\tilde r}
+\newcommand{\dt}{\tilde d}
+\newcommand{\Dt}{\widetilde D}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\step}[1]{\par\smallskip\noindent\textit{#1}\enspace}
+\newcommand{\Fone}{\textup{(F1)}}
+\newcommand{\Ftwo}{\textup{(F2)}}
+\newcommand{\Hn}{\textup{(H$_{<n}$)}}
+
+\title[Stone's conjecture for matrices of order seven]{Stone's conjecture for fully semimonotone $\mathbf{Q}_0$-matrices of order seven}
+
+\author{Maxwell Koegler}
+\address{Independent researcher}
+\email{max.koeg@gmail.com}
+
+\date{\today}
+
+\subjclass[2020]{Primary 90C33; Secondary 15B48, 15A15}
+\keywords{linear complementarity problem, Stone's conjecture, fully semimonotone matrix, $Q_0$-matrix, $P_0$-matrix, principal pivot transform, computer-assisted proof}
+
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+
+\begin{document}
+
+\begin{abstract}
+In 1981 R.~E.~Stone conjectured that every fully semimonotone $\mathbf{Q}_0$-matrix is a $\mathbf{P}_0$-matrix. The conjecture was proved for matrices of order at most $4$ by Murthy and Parthasarathy, and in a recent preprint Cao proved it for order at most $6$, by showing that a counterexample of order $n$ has a minimal negative principal minor, over all principal pivot transforms, whose order $m$ satisfies $4\le m\le n-3$. I prove the conjecture for matrices of order $7$. At $n=7$ Cao's bound forces $m=4$, and the negative minor becomes a signed $4$-cycle with three extra rows and columns attached; up to symmetry the cycle carries the sign pattern $(+,-,+,-)$ or $(+,+,+,+)$. For the first pattern, a finite sign-level certificate built from Cao's test vectors excludes every configuration. For the second, the same certificate leaves $2510$ sign patterns, and I exclude each of them by one of two arguments: a rank-one lemma for one family, and a deletion argument for the rest, which uses pair lemmas to show that a zero column of the coupling block can be deleted, lowering the order to $6$. The paper is self-contained: I re-prove every result of Cao that I use, for every $m$, and observe that the cycle lemma at its base does not need the block-form theorem of Murthy and Parthasarathy. I also record a deletion theorem valid in every order in which the conjecture holds for all smaller orders, note that at $n=8$ only $m=4$ with four extra rows and $m=5$ with three remain, and observe that for $m=4$ with four extra rows there are sign patterns for which the block deletion lemma cannot be applied in the frame itself, whatever $D$ is. The finite certificates were checked in exact integer and symbolic arithmetic by independently written programs, which are included as ancillary files. The Main Theorem, for every order $n\le7$, is also formally verified in Lean~4 with Mathlib.
+\end{abstract}
+
+\maketitle
+\enlargethispage{-\baselineskip}
+
+% ==================================================================
+\section{Introduction}\label{sec:intro}
+
+\subsection{The conjecture}
+For a real $n\times n$ matrix $A$ and a vector $q\in\R^n$, the \emph{linear complementarity problem} $\LCP(q,A)$ asks for vectors $z,w\in\R^n$ with
+\[
+w=Az+q,\qquad z\ge0,\qquad w\ge0,\qquad z^{T}w=0 .
+\]
+It is \emph{feasible} if some $z\ge0$ has $Az+q\ge0$. Following \cite{CPS,MP95}, $A$ is a $\Pz$-matrix if all its principal minors are nonnegative; a $\Qz$-matrix if $\LCP(q,A)$ is solvable whenever it is feasible; \emph{semimonotone}, $A\in\Ez$, if every nonzero $z\ge0$ has an index $i$ with $z_i>0$ and $(Az)_i\ge0$; and \emph{fully semimonotone}, $A\in\Ezf$, if every principal pivot transform of $A$ (Section~\ref{sec:prelim}) is semimonotone. In his 1981 thesis \cite{Sto81} (see also \cite{CS83}), Stone proved that $\mathbf U\cap\Qz\subseteq\Pz$, where $\mathbf U$ is the class of matrices $A$ for which $\LCP(q,A)$ has a unique solution for every $q$ in the interior of the complementary range of $A$, and proposed the following conjecture.
+
+\begin{quote}
+\textbf{Stone's conjecture.} \emph{Every fully semimonotone $\Qz$-matrix is a $\Pz$-matrix, that is, $\Ezf\cap\Qz\subseteq\Pz$.}
+\end{quote}
+
+\subsection{What was known}
+From Murthy and Parthasarathy in 1995 to Cao in 2026, the conjecture has been attacked one order at a time, and through special classes. In a fundamental paper, Murthy and Parthasarathy \cite{MP95} proved it for $n\le4$ \cite[Theorem~4.9]{MP95}, showed that an almost-$\Pz$ matrix in $\Ezf\cap\Qz$ is $\Pz$ \cite[Theorem~3.5]{MP95}, and proved it for $n=5$ under a positive-diagonal hypothesis and for $n=6$ under further structural hypotheses \cite[Theorems~4.11 and~4.13]{MP95}. As reported in \cite{Cao}, Biswas and Murthy \cite{BM97} stated the unconditional case $n=5$, referring to a technical report for the proof. The conjecture has also been verified for special classes, among them fully copositive $\Qz$-matrices \cite{MP98} and further classes studied in \cite{MND01,ND05,MPS13}; more recently Sunil and Gomatam \cite{KG23} verified it for semimonotone $Z$-matrices and for certain sign patterns, and Chauhan and Dubey \cite{CD26} have studied related classes of semimonotone matrices. In 2026 Ghosh \cite{Gho26} studied how signs of principal minors propagate in $\Ezf$; as summarised in \cite{Cao}, he showed that a negative principal minor of minimal order in a matrix of $\Ezf\cap\Qz$ has order at least $4$, and excluded two of the three block shapes that such a minor of order $4$ can have.
+
+The most recent step is a preprint of Cao \cite{Cao}. For $A\in\Ezf\cap\Qz\setminus\Pz$, let $m(A)$ be the least order of a negative principal minor of a principal pivot transform of $A$. Cao shows that a pivot transform attaining $m(A)$ can be normalised so that the negative minor is an unweighted signed Hamiltonian cycle, proves a support restriction that couples each extra row with the corresponding extra column, and, with test vectors that have a single negative entry, proves
+\begin{equation}\label{eq:caobound}
+4\le m(A)\le n-3 .
+\end{equation}
+In particular the conjecture holds for $n\le6$ \cite[Corollary~1.6]{Cao}. As far as I could determine from a search of arXiv and other public sources in December 2026, the case $n=7$ has not been treated before.
+
+\subsection{Main results}
+
+\begin{maintheorem}
+Every fully semimonotone $\Qz$-matrix of order $n\le7$ is a $\Pz$-matrix.
+\end{maintheorem}
+
+The proof is computer-assisted: finite sign-level statements (Propositions~\ref{prop:O}, \ref{prop:Fsurv} and~\ref{prop:cover}) were checked by exact computation, each by at least two independently written programs (Appendix~\ref{app:checks}). Everything else is proved by hand.
+
+The paper is self-contained. Along the way I give a complete proof of Cao's bound \eqref{eq:caobound} for every $n$, with the same strategy as Cao but with some steps supplied (Remark~\ref{rem:cao}).
+
+\begin{theorem}[Cao \cite{Cao}]\label{thm:caobound}
+Every $A\in\Ezf\cap\Qz\setminus\Pz$ of order $n$ satisfies $4\le m(A)\le n-3$. Consequently Stone's conjecture holds for $n\le6$, a counterexample of order $7$ has $m(A)=4$, and a counterexample of order $8$ has $m(A)\in\{4,5\}$.
+\end{theorem}
+
+\subsection{What is taken from Cao and what is new}
+The debt to Cao is direct and substantial, and I am glad to acknowledge it: the canonical cycle form, the support restriction, the test vectors $q^{(j)}$, chain-peeling, chain-breaking, cut-peeling, the boundedness barrier, and the case analysis of Theorem~\ref{thm:caobound} are all his \cite{Cao}. Sections~\ref{sec:frames}--\ref{sec:codim2} re-prove them so that the paper depends on no unrefereed result, and in doing so I supplied a few steps that \cite{Cao} leaves to the reader; none of them changes a statement of \cite{Cao}, and I found no error there (Remark~\ref{rem:cao}). One observation is new at this level: the cycle lemma (Lemma~\ref{lem:cycle}), which \cite{Cao} proves with the block-form theorem for zero-diagonal $\Ez\cap\mathbf N_0$ matrices of Murthy and Parthasarathy \cite[Theorem~3.4]{MP95}, needs only the fact that a shortest directed cycle has no chord; so that theorem is not used anywhere in this paper.
+
+The work for $n=7$ is in Sections~\ref{sec:deletion} and~\ref{sec:n7}. Armed with Theorem~\ref{thm:caobound}, a counterexample of order $7$ becomes a \emph{frame}: a signed $4$-cycle $B$, with entries $\pm1$, plus three extra indices whose rows $R$, columns $C$ and block $D$ are constrained by every principal minor of order at most $3$ of every pivot transform. Up to rotation the cycle has sign pattern $O=(+,-,+,-)$ or $F=(+,+,+,+)$.
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Configuration $O$} (Proposition~\ref{prop:O}). Sign conditions from principal minors, Cao's peeling and breaking lemmas in two dual frames, and a propagation argument for Cao's test vectors (Lemma~\ref{lem:L4}) leave no sign pattern for $(C,R)$ at all. This is a finite check.
+\item \emph{Configuration $F$}. The same conditions leave $2510$ sign patterns (Proposition~\ref{prop:Fsurv}), and here sign arguments alone cannot finish. Each pattern is excluded by one of two hand arguments. A family of $626$ patterns, in which one extra column of $C$ is full and of one sign, falls to a rank-one lemma (Proposition~\ref{prop:shapeA}). In each of the other $1884$ some column of $C$ vanishes, and two pair lemmas (Lemmas~\ref{lem:GP} and~\ref{lem:DIAG}) force the whole corresponding column of $M$ to vanish off the diagonal; deleting it leaves a matrix of order $6$ in $\Ezf\cap\Qz$ that is not $\Pz$, which is impossible (Theorem~\ref{thm:Zp}). That every one of the $2510$ patterns falls under one of the two arguments is again a finite check (Proposition~\ref{prop:cover}).
+\end{enumerate}
+
+A word on intuition. Cao's test vector $q^{(j)}$ has a single negative entry, and solving $\LCP(q^{(j)},M)$ forces positive values to travel along the cycle like a baton in a relay: each index hands the value to its successor, and the extra columns of $C$ are the only places where the baton can be dropped. Simply put, chain-breaking says that every leg of the relay needs a place to drop the baton, and chain-peeling says that some extra row must be there to catch it. At $n=7$ there are only three extra rows for four legs, and this shortage is what both finite checks ultimately exploit.
+
+\subsection{Beyond order seven}
+Two results of Section~\ref{sec:deletion} hold in every order, given the conjecture in lower orders: a block deletion lemma (Lemma~\ref{lem:blockdel}) and a deletion theorem for frames whose zero columns of $C$ are ``isolated'' (Theorem~\ref{thm:Zp}). With the Main Theorem, they hold unconditionally at $n=8$. Section~\ref{sec:beyond} describes what remains at $n=8$, namely $m=4$ with four extra rows and $m=5$ with three, and records a negative observation: for $m=4$ with four extra rows there are sign patterns which pass every sign-level test used for $n=7$ and in which the block deletion lemma applies to no set of extra indices of the frame $M$ (and, for $F$, of $M^\alpha$), whatever $D$ is (Proposition~\ref{prop:allX}). However natural it may be to hope that the $n=7$ method extends row by row, a proof at $n=8$ will need information beyond signs.
+
+\subsection*{Organisation}
+Section~\ref{sec:prelim} collects the principal pivot calculus. Section~\ref{sec:frames} introduces frames and proves the cycle lemma, Section~\ref{sec:toolkit} proves Cao's toolkit, and Section~\ref{sec:codim2} proves Theorem~\ref{thm:caobound}. Section~\ref{sec:deletion} contains the deletion lemmas, Section~\ref{sec:n7} proves the Main Theorem, and Section~\ref{sec:beyond} discusses $n=8$. Appendix~\ref{app:checks} describes the computations.
+
+% ==================================================================
+\section{Preliminaries}\label{sec:prelim}
+
+\subsection{Notation}
+For $A\in\R^{n\times n}$ and $J\subseteq[n]$ we write $A_{J}=A_{JJ}$ for the principal submatrix and $\det A_J$ for the principal minor, with $\det A_\emptyset=1$; $A_{IJ}$ is a general submatrix, $A_{-Z}$ deletes row and column $Z$, and $e_i$ is a unit vector. For a vector $x$, $\supp x=\{i:x_i\ne0\}$; inequalities between vectors and matrices are entrywise. We say that \emph{Stone's conjecture holds in order $n'$} if every matrix of order $n'$ in $\Ezf\cap\Qz$ is $\Pz$, and we write
+\begin{quote}
+\Hn\quad Stone's conjecture holds in every order $n'<n$.
+\end{quote}
+
+\subsection{Principal pivot transforms}
+Let $A\in\R^{n\times n}$ and $\gamma\subseteq[n]$ with $\det A_\gamma\ne0$; we call $\gamma$ \emph{valid}. Let $V(A)=\{(w,z)\in\R^{2n}:w=Az\}$. Put $u_i=w_i$, $v_i=z_i$ for $i\in\gamma$ and $u_i=z_i$, $v_i=w_i$ for $i\notin\gamma$. Since $\det A_\gamma\ne0$, block elimination shows that $(w,z)\in V(A)$ if and only if $v=A^\gamma u$ for a unique matrix $A^\gamma$, the \emph{principal pivot transform} (PPT) of $A$ on $\gamma$ \cite{Tuc63,Tsa00}. With $\bar\gamma=[n]\setminus\gamma$,
+\begin{equation}\label{eq:ppt}
+(A^\gamma)_{\gamma\gamma}=A_\gamma^{-1},\quad (A^\gamma)_{\gamma\bar\gamma}=-A_\gamma^{-1}A_{\gamma\bar\gamma},\quad (A^\gamma)_{\bar\gamma\gamma}=A_{\bar\gamma\gamma}A_\gamma^{-1},\quad (A^\gamma)_{\bar\gamma\bar\gamma}=A_{\bar\gamma}-A_{\bar\gamma\gamma}A_\gamma^{-1}A_{\gamma\bar\gamma}.
+\end{equation}
+Correspondingly, $w=Az+q$ if and only if $v=A^\gamma u+q^\gamma$, where $q^\gamma_\gamma=-A_\gamma^{-1}q_\gamma$ and $q^\gamma_{\bar\gamma}=q_{\bar\gamma}-A_{\bar\gamma\gamma}A_\gamma^{-1}q_\gamma$.
+
+\begin{lemma}\label{lem:pptcomp}
+The matrix $A^\gamma$ is determined by $V(A)$ and $\gamma$. If $\gamma$ is valid for $A$ and $\delta$ is valid for $A^\gamma$, then $\gamma\triangle\delta$ is valid for $A$ and $(A^\gamma)^\delta=A^{\gamma\triangle\delta}$. Moreover $(A^\gamma)^\gamma=A$.
+\end{lemma}
+
+\begin{proof}
+If $V$ is the graph $\{v=Xu\}$ and also $\{v=X'u\}$, then $Xe_i=X'e_i$ for all $i$, so $X=X'$. Exchanging the coordinates in $\gamma$ and then those in $\delta$ exchanges exactly the coordinates in $\gamma\triangle\delta$, so $V(A)$ is the graph of $(A^\gamma)^\delta$ over the variables obtained from $(w,z)$ by exchanging $\gamma\triangle\delta$. A linear subspace that is a graph over these variables is the graph of $A^{\gamma\triangle\delta}$ as soon as $\gamma\triangle\delta$ is valid, and validity follows from Lemma~\ref{lem:minorid} below (applied with $J=\delta$), which uses only the first statement.
+\end{proof}
+
+\begin{lemma}[principal minor identity]\label{lem:minorid}
+If $\gamma$ is valid for $A$, then for every $J\subseteq[n]$
+\[
+\det (A^\gamma)_J=\frac{\det A_{\gamma\triangle J}}{\det A_\gamma}.
+\]
+In particular $\delta$ is valid for $A^\gamma$ if and only if $\gamma\triangle\delta$ is valid for $A$.
+\end{lemma}
+
+\begin{proof}
+For $K\subseteq[n]$, let $\mathrm{Sel}_A(K)$ be the $n\times n$ submatrix of $[\,I\mid -A\,]$ (columns indexed by $w_1,\dots,w_n,z_1,\dots,z_n$) that takes column $z_i$ for $i\in K$ and column $w_i$ for $i\notin K$, ordered by $i$. Expanding along the unit columns gives $\det\mathrm{Sel}_A(K)=\det(-A_K)=(-1)^{|K|}\det A_K$. The matrices $[\,I\mid-A\,]$ and $[\,I\mid-A^\gamma\,]$, the latter in the variables $(v,u)$, have rank $n$ and the same kernel $V(A)$, so after the relabelling of variables they have the same row space: $[\,I\mid-A^\gamma\,]=G\,[\,I\mid-A\,]\,\Pi$ for an invertible $G$ and the column permutation $\Pi$ that renames $(w,z)$ as $(v,u)$. In $\mathrm{Sel}_{A^\gamma}(J)$ the column chosen for index $i$ is $u_i$ if $i\in J$ and $v_i$ otherwise; in the original variables this is $z_i$ exactly when $i\in\gamma\triangle J$. Hence $(-1)^{|J|}\det(A^\gamma)_J=\det G\cdot(-1)^{|\gamma\triangle J|}\det A_{\gamma\triangle J}$. Taking $J=\emptyset$ gives $\det G=(-1)^{|\gamma|}/\det A_\gamma$, and $|J|+|\gamma|+|\gamma\triangle J|$ is even.
+\end{proof}
+
+\begin{lemma}[invariance]\label{lem:invariance}
+Let $A\in\Ezf\cap\Qz$.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item Every PPT $A^\gamma$ lies in $\Ezf\cap\Qz$.
+\item For a permutation matrix $P$ and a positive diagonal matrix $\Delta$, the matrices $PAP^T$ and $\Delta A$ lie in $\Ezf\cap\Qz$, and their PPTs have principal minors of the same signs as the corresponding PPTs of $A$.
+\item Every principal submatrix of a matrix in $\Ez$ (respectively $\Ezf$) is in $\Ez$ (respectively $\Ezf$).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) The PPTs of $A^\gamma$ are PPTs of $A$ by Lemma~\ref{lem:pptcomp}, so $A^\gamma\in\Ezf$. The map $(z,w)\mapsto(u,v)$ is a permutation of coordinates; it maps the feasible set and the solution set of $\LCP(q,A)$ bijectively onto those of $\LCP(q^\gamma,A^\gamma)$, and $q\mapsto q^\gamma$ is a bijection of $\R^n$ (its inverse is the same construction for $A^\gamma$ and $\gamma$). Hence $A^\gamma\in\Qz$.
+(ii) Permutations are clear. For $\Delta A$: $\LCP(q,\Delta A)$ and $\LCP(\Delta^{-1}q,A)$ have the same $z$ in their feasible and solution sets, and $\sgn(\Delta Az)_i=\sgn(Az)_i$, so $\Delta A\in\Ez\cap\Qz$. The graph $V(\Delta A)$ is the image of $V(A)$ under $w\mapsto\Delta w$, so $(\Delta A)^\gamma=\Delta'A^\gamma\Delta''$ for positive diagonal $\Delta',\Delta''$; this matrix is in $\Ez$ exactly when $A^\gamma$ is (substitute $z\mapsto\Delta''z$), and its principal minors are positive multiples of those of $A^\gamma$.
+(iii) For $\Ez$, pad $z$ with zeros. For $\Ezf$, if $T\subseteq[n]$ and $\gamma\subseteq T$ is valid, then $(A_T)^\gamma=(A^\gamma)_T$ by \eqref{eq:ppt}.
+\end{proof}
+
+% ==================================================================
+\section{Frames and the cycle lemma}\label{sec:frames}
+
+\subsection{Frames}
+Indices of $\alpha=\Z_m$ are taken modulo $m$.
+
+\begin{definition}\label{def:frame}
+A \emph{frame of size $m$} is a matrix $M\in\Ezf\cap\Qz$ of order $n\ge m$ with an index set $\alpha=\Z_m$ and complement $K=[n]\setminus\alpha$, $p=|K|=n-m$, such that
+\begin{enumerate}[label=\textup{(F\arabic*)}]
+\item\label{F1} every principal minor of order less than $m$ of every PPT of $M$ is nonnegative;
+\item\label{F2} $B=M_\alpha$ satisfies $B_{i,i+1}=s_i\in\{\pm1\}$ for $i\in\Z_m$, all other entries of $B$ vanish, and $\det B=-1$.
+\end{enumerate}
+\end{definition}
+
+We write
+\[
+M=\begin{pmatrix}B&C\\R&D\end{pmatrix},\qquad C=(c_{i,k}),\quad R=(r_{k,i}),\quad D=(d_{k,l})\qquad(i\in\alpha,\ k,l\in K),
+\]
+$c_k=(c_{i,k})_{i\in\alpha}$ for the column of $C$ and $r_k=(r_{k,i})_{i\in\alpha}$ for the row of $R$ belonging to $k\in K$, and
+\[
+S_k=\supp r_k,\qquad N_k=\{i:r_{k,i}<0\},\qquad T_k=\supp c_k .
+\]
+Let $I_\pm=\{i:s_i=\pm1\}$ and $k_+=|I_+|$. For $j\in I_+$ let $p(j)$ and $\nxt(j)$ be the previous and the next element of $I_+$ around the cycle, and let $P(j)=\{p(j)+1,\dots,j\}$, the \emph{chain} ending at $j$. The chains partition $\Z_m$, every element of a chain other than its last lies in $I_-$, and \emph{$i$ and $i+1$ lie in different chains if and only if $i\in I_+$}. We also use the windows
+\[
+W(x)=\{x-2,x-1,x\},\qquad A(u)=\{u,u+1,u+2\},\qquad\text{so that }x\in A(u)\iff u\in W(x).
+\]
+
+\begin{lemma}\label{lem:kplus}
+In a frame, $k_+$ is even and $k_+\ge2$. In particular $\nxt(j)\ne j$ for $j\in I_+$.
+\end{lemma}
+
+\begin{proof}
+$\det B=(-1)^{m-1}\prod_is_i=-1$, so the number $k_-$ of negative arcs satisfies $k_-\equiv m\pmod 2$ and $k_+=m-k_-$ is even. By Lemma~\ref{lem:invariance}(iii), $B\in\Ez$. If $k_+=0$, then $z=\mathbf 1$ gives $(Bz)_i=s_i=-1$ for all $i$, which contradicts $B\in\Ez$.
+\end{proof}
+
+\begin{lemma}[frame formulas]\label{lem:frameformulas}
+Let $M$ be a frame of size $m$. Then $(B^{-1})_{i+1,i}=s_i$ and all other entries of $B^{-1}$ vanish. The PPT $M^\alpha$ is
+\[
+M^\alpha=\begin{pmatrix}B^{-1}&\widetilde C\\ \widetilde R&\Dt\end{pmatrix},\qquad \ct_{i+1,k}=-s_ic_{i,k},\quad \rt_{k,i}=s_ir_{k,i+1},\quad \Dt=D-RB^{-1}C,
+\]
+so that $\dt_{kl}=d_{kl}-\sum_i s_i\,r_{k,i+1}c_{i,l}$, and $\det(M^\alpha)_J=-\det M_{\alpha\triangle J}$ for every $J$. If $m\ge3$, then for $i\in\Z_m$ and $k\in K$
+\begin{align}
+\det M_{\{i,k\}}&=-c_{i,k}r_{k,i}\ \ge0,\label{eq:E1}\tag{E1}\\
+\det (M^\alpha)_{\{i-1,k\}}&=s_{i-2}s_{i-1}\,c_{i-2,k}\,r_{k,i}\ \ge0.\label{eq:E2}\tag{E2}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+$Be_{i+1}=s_ie_i$ gives the inverse. The entries of $M^\alpha$ follow from \eqref{eq:ppt}, and the minor identity from Lemma~\ref{lem:minorid} with $\det B=-1$. In \eqref{eq:E2}, $(B^{-1})_{i-1,i-1}=0$ because $m\ge3$, so the minor is $-\ct_{i-1,k}\rt_{k,i-1}=s_{i-2}c_{i-2,k}\,s_{i-1}r_{k,i}$. Both minors have order $2<m$, so they are nonnegative by \ref{F1}.
+\end{proof}
+
+\begin{lemma}[frames are stable]\label{lem:stable}
+Let $M$ be a frame of size $m$ and $M'$ a PPT of $M$. Then $M'\in\Ezf\cap\Qz$ and $M'$ satisfies \ref{F1}. If $M'_{\alpha'}$ is, for some $\alpha'$ of size $m$ and after a relabelling of $\alpha'$ as $\Z_m$, a signed $m$-cycle with entries $\pm1$ and determinant $-1$, then $M'$ (after a simultaneous permutation) is a frame of size $m$. This applies in particular to:
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item the \emph{dual frame}: $M^\alpha$ with $\alpha$ relabelled by $j\mapsto-j$; its cycle signs are $s'_j=s_{-j-1}$, its coupling entries are $c'_{j,k}=\ct_{-j,k}=-s_{-j-1}c_{-j-1,k}$ and $r'_{k,j}=\rt_{k,-j}=s_{-j}r_{k,1-j}$;
+\item $M^S$ for $S\subseteq K$ valid, whenever $C_{\alpha S}D_S^{-1}R_{S\alpha}=0$, since then the $\alpha$-block of $M^S$ is $B$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+The PPTs of $M'$ are PPTs of $M$ (Lemma~\ref{lem:pptcomp}), so \ref{F1} passes to $M'$, and $M'\in\Ezf\cap\Qz$ by Lemma~\ref{lem:invariance}. In (a), $(B^{-1})_{i+1,i}=s_i$ becomes the entry at $(-i-1,-i)$, that is, $s'_j=s_{-j-1}$ with $j=-i-1$; $\det B^{-1}=-1$. In (b), \eqref{eq:ppt} gives $(M^S)_\alpha=B-C_{\alpha S}D_S^{-1}R_{S\alpha}$.
+\end{proof}
+
+All lemmas below are stated for an arbitrary frame and will be applied to every frame produced by Lemma~\ref{lem:stable}.
+
+\subsection{The cycle lemma}
+\begin{lemma}[cycle lemma]\label{lem:cycle}
+Let $M'\in\Ezf$ satisfy \ref{F1} for some $m\ge1$, and let $|J|=m$ with $\det M'_J<0$. Then $m\ge2$ and $M'_J$ has exactly $m$ nonzero entries, which lie on a directed Hamiltonian cycle of $J$. If $M'\in\Ezf\cap\Qz$, then after relabelling $J$ as $\Z_m$ along the cycle and a positive scaling of the rows in $J$, the pair $(M',J)$ is a frame of size $m$.
+\end{lemma}
+
+\begin{proof}
+If $m=1$, then $M'_{jj}<0$ contradicts $M'\in\Ez$ at $z=e_j$. Let $m\ge2$ and $B=M'_J$.
+
+\step{Proper principal minors of $B$ vanish.} Suppose $\emptyset\ne\gamma\subsetneq J$ and $\det B_\gamma\ne0$. Then $\det B_\gamma>0$ by \ref{F1}, the PPT $M'^\gamma$ exists, and Lemma~\ref{lem:minorid} gives $\det(M'^\gamma)_{J\setminus\gamma}=\det B/\det B_\gamma<0$, a negative principal minor of order less than $m$ of a PPT of $M'$. This contradicts \ref{F1}.
+
+\step{The inverse.} Let $N=B^{-1}$. By Lemma~\ref{lem:minorid} applied to $B$ and $\gamma=J$, $\det N_\gamma=\det B_{J\setminus\gamma}/\det B=0$ for $\emptyset\ne\gamma\subsetneq J$. In particular $N$ has zero diagonal, and $\det N=1/\det B\ne0$.
+
+\step{A shortest cycle.} Let $G(N)$ be the digraph on $J$ with an arc $i\to j$ whenever $N_{ij}\ne0$. Since $\det N\ne0$, some permutation $\pi$ of $J$ has $\prod_iN_{i\pi(i)}\ne0$; $\pi$ has no fixed point, so $G(N)$ has a directed cycle. Let $C^*$ be a shortest one, of length $g\ge2$.
+
+\step{$C^*$ has no chord.} Let $u\to v$ be an arc of $G(N)$ with $u,v\in V(C^*)$ that is not an arc of $C^*$. Then $u\ne v$, and the forward distance $d$ from $u$ to $v$ along $C^*$ satisfies $2\le d\le g-1$. The arc $u\to v$ followed by the path of $C^*$ from $v$ back to $u$ is a directed cycle of length $g-d+1<g$, which contradicts the choice of $C^*$.
+
+\step{Conclusion.} A permutation $\sigma$ of $V(C^*)$ with $\prod N_{i\sigma(i)}\ne0$ has no fixed point, and each of its cycles is a cycle of $G(N)$, of length at least $g$; so $\sigma$ is a single $g$-cycle, and because every vertex of $C^*$ has exactly one out-arc inside $V(C^*)$, $\sigma$ is the cyclic permutation of $C^*$. Hence $\det N_{V(C^*)}=\pm\prod_{\text{arcs of }C^*}N\ne0$, and the vanishing of proper principal minors forces $V(C^*)=J$. Since $C^*$ has no chord, $G(N)=C^*$: $N$ is a weighted permutation matrix of a Hamiltonian cycle, and so is $B=N^{-1}$, on the reversed cycle. Relabel $J=\Z_m$ so that $B_{i,i+1}=s_i\beta_i$ with $s_i=\pm1$ and $\beta_i>0$, and multiply row $i$ by $\beta_i^{-1}$. By Lemma~\ref{lem:invariance}(ii) this keeps $\Ezf\cap\Qz$ (when $M'\in\Qz$) and the signs of all principal minors of all PPTs, hence \ref{F1}. Finally $\det B<0$ becomes $\det B=-1$.
+\end{proof}
+
+\begin{remark}\label{rem:D1}
+In \cite{Cao} the corresponding step uses \cite[Theorem~3.4]{MP95}, the block form of zero-diagonal matrices in $\Ez\cap\mathbf N_0$, to show that every cycle term in $\det N_{V(C^*)}$ is negative, which rules out cancellation. The chord argument makes this unnecessary: a shortest cycle supports a single term. Consequently \cite[Theorem~3.4]{MP95} is not used in this paper.
+\end{remark}
+
+\begin{corollary}[canonical form; Cao {\cite[Theorem~1.1]{Cao}}]\label{cor:canonical}
+Let $A\in\Ezf\cap\Qz\setminus\Pz$ and $m=m(A)$. Then a PPT of $A$, after a simultaneous permutation and a positive row scaling, is a frame of size $m$.
+\end{corollary}
+
+\begin{proof}
+$m(A)$ exists because $A=A^\emptyset$ has a negative principal minor. Choose a PPT $A^\beta$ and $J$ with $|J|=m$ and $\det(A^\beta)_J<0$. By minimality and Lemma~\ref{lem:pptcomp}, $A^\beta$ satisfies \ref{F1}, and $A^\beta\in\Ezf\cap\Qz$ by Lemma~\ref{lem:invariance}. Apply Lemma~\ref{lem:cycle}.
+\end{proof}
+
+\begin{corollary}[pure-cycle rigidity]\label{cor:rigid}
+Let $M$ be a frame of size $m$, $M'$ a PPT of $M$ and $|J|=m$ with $\det M'_J<0$. Then $M'_J$ has exactly $m$ nonzero entries, on a directed Hamiltonian cycle of $J$, and $(M',J)$ is a frame of size $m$ after relabelling and row scaling. In particular the number of positive arcs of this cycle is even and at least $2$.
+\end{corollary}
+
+\begin{proof}
+By Lemma~\ref{lem:stable}, $M'\in\Ezf\cap\Qz$ satisfies \ref{F1}; apply Lemma~\ref{lem:cycle} and then Lemma~\ref{lem:kplus} (row scaling does not change signs).
+\end{proof}
+
+Corollary~\ref{cor:adjacent} below adds that if there are exactly two positive arcs, they are not adjacent.
+
+% ==================================================================
+\section{Cao's toolkit}\label{sec:toolkit}
+
+Throughout this section $M$ is a frame of size $m$ with $K=[n]\setminus\alpha$ and $p=|K|$.
+
+\subsection{The support restriction}
+\begin{theorem}[Cao {\cite[Theorem~1.2]{Cao}}]\label{thm:jacobi}
+Let $m\ge4$, $k\in K$ and $i,u\in\Z_m$ with $u\notin\{i,i-1,i-2\}$. Then $c_{u,k}r_{k,i}=0$. Equivalently, if $c_{u,k}\ne0$ then $S_k\subseteq A(u)$.
+\end{theorem}
+
+\begin{proof}
+Let $\gamma=\{i,i+1,\dots,u\}$, the forward arc from $i$ to $u$. The hypothesis says exactly that $2\le|\gamma|\le m-2$, so $\gamma\cup\{k\}$ and $(\alpha\setminus\gamma)\cup\{k\}$ both have order at most $m-1$. By \ref{F1} and Lemma~\ref{lem:frameformulas}, $\det M_{\gamma\cup k}\ge0$ and $\det(M^\alpha)_{(\alpha\setminus\gamma)\cup k}=-\det M_{\gamma\cup k}\ge0$, so $\det M_{\gamma\cup k}=0$. In $M_{\gamma\cup k}$, row $u$ is $(0,\dots,0,c_{u,k})$ because $u+1\notin\gamma$; column $i$ has its only possible nonzero entry $r_{k,i}$ in row $k$, because $i-1\notin\gamma$; and a row $x\in\gamma\setminus\{u\}$ has the entry $s_x$ in column $x+1\in\gamma$ and otherwise only $c_{x,k}$. A nonzero Leibniz term must therefore map $u\mapsto k$, $k\mapsto i$ and $x\mapsto x+1$ for the remaining $x$; it is unique, and $\det M_{\gamma\cup k}=\pm\bigl(\prod_{x\in\gamma\setminus u}s_x\bigr)c_{u,k}r_{k,i}$.
+\end{proof}
+
+The rest of this subsection is the combinatorics of windows. For $T\subseteq\Z_m$ put $X(T)=\{x\in\Z_m:T\subseteq W(x)\}$, and for $1\le L\le m-1$ call $\{s,s+1,\dots,s+L-1\}$ the \emph{arc} of length $L$ with start $s$.
+
+\begin{lemma}\label{lem:arc}
+For $1\le L\le m-1$, an arc of length $L$ determines its start: the start is its unique element whose predecessor is not in the arc.
+\end{lemma}
+
+\begin{proof}
+For $1\le i\le L-1$ the predecessor of $s+i$ is $s+i-1$, in the arc. The predecessor of $s$ is $s+(m-1)$, and $m-1\notin\{0,\dots,L-1\}$.
+\end{proof}
+
+\begin{lemma}\label{lem:W0}
+Let $m\ge4$ and $T\subseteq\Z_m$ nonempty.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item If $|T|=1$, then $|X(T)|=3$.
+\item If $|T|=2$, then $|X(T)|\le2$, with equality exactly when $T=\{t,t+1\}$, where $X(T)=\{t+1,t+2\}$, or when $m=4$ and $T=\{t,t+2\}$, where $X(T)=T$.
+\item If $|T|=3$, then $|X(T)|\le1$; if $|T|\ge4$, then $X(T)=\emptyset$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) $t\in W(x)$ if and only if $x\in\{t,t+1,t+2\}$, three distinct elements. (c) $|W(x)|=3$, so $|T|\ge4$ is impossible, and $|T|=3$ forces $T=W(x)$, an arc of length $3\le m-1$ that determines $x$ by Lemma~\ref{lem:arc}. (b) Let $T=\{t_1,t_2\}$ and $d=t_2-t_1$. Then $X(T)=(t_1+\{0,1,2\})\cap(t_2+\{0,1,2\})$, and $t_1+e$ ($e\in\{0,1,2\}$) lies in it if and only if $e-d\equiv f$ for some $f\in\{0,1,2\}$; so $X(T)=\emptyset$ unless $d\equiv\pm1$ or $\pm2$, and after swapping $t_1,t_2$ we may assume $d\in\{1,2\}$. If $d=1$, the values $e=1,2$ work, while $e=0$ would need $m\mid1$, $2$ or $3$; so $X(T)=\{t_1+1,t_1+2\}$. If $d=2$, $e=2$ works, $e=1$ would need $-1\equiv f\in\{0,1,2\}$, impossible for $m\ge4$, and $e=0$ needs $-2\equiv f\in\{0,1,2\}$, which happens only for $m=4$ (with $f=2$). So $X(T)=\{t_1+2\}$ for $m\ge5$ and $X(T)=\{t_1,t_1+2\}$ for $m=4$.
+\end{proof}
+
+\begin{lemma}[window count]\label{lem:W}
+Let $m\ge4$ and $k\in K$. If $T_k\ne\emptyset$, then $S_k\subseteq X(T_k)$. Hence: if $S_k$ and $T_k$ are both nonempty, then $|S_k|+|T_k|\le4$ and $|S_k|\le3$; if $|T_k|\ge4$ then $r_k=0$; and if $|S_k|\ge4$ then $c_k=0$.
+\end{lemma}
+
+\begin{proof}
+If $x\in S_k$ and $u\in T_k$, then $u\in W(x)$ by Theorem~\ref{thm:jacobi}; so $T_k\subseteq W(x)$ for every $x\in S_k$. The rest follows from Lemma~\ref{lem:W0}, since $|X(T)|\le\max(0,4-|T|)$.
+\end{proof}
+
+\begin{lemma}[five-arcs]\label{lem:W5}
+Let $m\ge6$ and $W_5(u)=\{u-1,u,u+1,u+2,u+3\}$. Every $4$-element set $P\subseteq\Z_m$ lies in at most two of the sets $W_5(u)$, $u\in\Z_m$.
+\end{lemma}
+
+\begin{proof}
+Put $L=m-5\ge1$. The complement of $W_5(u)$ is the arc of length $L$ with start $u+4$, so by Lemma~\ref{lem:arc} the map $u\mapsto\Z_m\setminus W_5(u)$ is injective, and $P\subseteq W_5(u)$ if and only if this arc lies in $Q=\Z_m\setminus P$, a set of size $L+1$. It suffices to show that $Q$ contains at most two arcs of length $L$. For $L=1$ this is clear. Let $L\ge2$ and let $I$ be an arc of length $L$ with start $s$ inside $Q$; write $Q=I\cup\{q\}$. Another arc $J\subseteq Q$ of length $L$ contains $q$, and since $L\ge2$ it contains $q-1$ or $q+1$, which must then lie in $I$. If $q\notin\{s-1,s+L\}$, there is no such $J$. If $q=s+L$, then $Q$ is the arc of length $L+1=m-4<m$ with start $s$, and an arc $J\subseteq Q$ of length $L$ has its start $s+i$ in $Q$, $0\le i\le L$; for $2\le i\le L$ it contains $s+L+1$, which is not in $Q$ (otherwise $m$ would divide a number in $[1,L+1]$). So only $i=0,1$ remain. The case $q=s-1$ is symmetric.
+\end{proof}
+
+\subsection{Test vectors}
+For $j\in I_+$ and $t>0$ let $q=q^{(j)}(t)$ be the vector with $q_j=-1$, $q_l=1$ for $l\in\alpha\setminus\{j\}$ and $q_k=t$ for $k\in K$.
+
+\begin{lemma}[Cao {\cite[Lemma~3.1]{Cao}}]\label{lem:toolkit}
+Let $j\in I_+$ and let $t$ be large. Then $\LCP(q^{(j)}(t),M)$ is solvable, and every solution $(z,w)$ satisfies the following.
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item $Cz_K\ne0$ \textup{(}in particular $z_K\ne0$\textup{)}, $z_j>0$ and $w_j=0$.
+\item $q^\alpha_{l+1}=-s_lq_l$ for $l\in\alpha$, and $q^\alpha_k=t-(RB^{-1}q_\alpha)_k>0$ for $k\in K$. If $k_+=2$, $I_+=\{a,b\}$ and $j=b$, then $q^\alpha_\alpha$ has a unique negative entry, at $a+1$, and $w_{a+1}>0$, $z_{a+1}=0$.
+\item \textup{(chain-peeling)} There are $k\in K$ with $z_k>0$ and $u\in P(j)$ with $r_{k,u}<0$.
+\item \textup{(chain-breaking)} There is $k\in K$ with $c_{j,k}>0$, or with $c_{u,k}<0$ for some $u\in P(\nxt(j))$. A nonzero entry $c_{u,k}$ can play this role for at most one $j$: if $c_{u,k}>0$, only for $j=u$; if $c_{u,k}<0$, only for $j=p(j')$, where $j'$ is the last element of the chain containing $u$. Hence $C$ has at least $k_+$ nonzero entries.
+\item \textup{(boundedness barrier)} It is impossible that for all large $t$ some solution has $|(Rz_\alpha)_k|\le L$ for all $k$, with $L$ independent of $t$; in particular $z_\alpha$ cannot stay bounded.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\step{Feasibility.} For $z=2e_{j+1}$, column $j+1$ of $B$ has its only nonzero entry $s_j=1$ in row $j$, so $(Mz+q)_j=1$ and $(Mz+q)_l=q_l=1$ for the other $l\in\alpha$, while $(Mz+q)_k=2r_{k,j+1}+t>0$ for large $t$. Since $M\in\Qz$, a solution exists.
+
+\step{(1).} Suppose $Cz_K=0$. Then $w_\alpha=Bz_\alpha+q_\alpha$, and $w_j=z_{j+1}-1\ge0$ gives $z_{j+1}\ge1$. Walk along $P(\nxt(j))=\{j+1,\dots,\nxt(j)\}$: for each $l$ in it other than $\nxt(j)$ we have $s_l=-1$ and $q_l=1$, and $z_l>0$ forces $w_l=0$, that is, $z_{l+1}=1$. Hence $z_{\nxt(j)}>0$. But $\nxt(j)\ne j$ (Lemma~\ref{lem:kplus}), so $q_{\nxt(j)}=1$ and $w_{\nxt(j)}=z_{\nxt(j)+1}+1\ge1$, contradicting complementarity. Next, $z\ne0$ because $q_j<0$. If $z_j=0$, every $l\in\supp z$ has $w_l=0$ and $(Mz)_l=-q_l<0$, contradicting $M\in\Ez$. So $z_j>0$ and $w_j=0$.
+
+\step{(2).} The formula is $q^\alpha_\alpha=-B^{-1}q_\alpha$ with Lemma~\ref{lem:frameformulas}. For $j=b$: $-s_bq_b=1$, $-s_aq_a=-1$, and $-s_lq_l=1$ for $l\in I_-$. The pivoted solution $(u,v)$, $u=(w_\alpha,z_K)$, $v=(z_\alpha,w_K)$, solves $\LCP(q^\alpha,M^\alpha)$, and $u\ne0$ since $z_K\ne0$. If $u_{a+1}=0$, every $l\in\supp u$ has $v_l=0$ and $(M^\alpha u)_l=-q^\alpha_l<0$, contradicting $M^\alpha\in\Ez$. So $w_{a+1}>0$ and $z_{a+1}=0$.
+
+\step{(3).} Let $z'=z-\sum_{u\in P(j)}z_ue_u$; then $z'\ge0$ and $z'\ne0$ since $z'_K=z_K$. For $l\in\supp z'\cap\alpha$ we have $l\notin P(j)$, $w_l=0$ and $q_l=1$, and the only entry of $B$ from outside $P(j)$ into $P(j)$ is $B_{p(j),p(j)+1}=+1$; so $(Mz')_l=-1-\sum_{u\in P(j)}B_{l,u}z_u\le-1$. For $k\in\supp z_K$, $(Mz')_k=-t-\sum_{u\in P(j)}r_{k,u}z_u$. Since $M\in\Ez$, some $k\in\supp z_K$ has $\sum_{u\in P(j)}r_{k,u}z_u\le-t<0$.
+
+\step{(4).} Suppose $c_{j,k}\le0$ and $c_{u,k}\ge0$ for all $k$ and all $u\in P(\nxt(j))$. Then $w_j=z_{j+1}+\sum_kc_{j,k}z_k-1\ge0$ gives $z_{j+1}\ge1$; along $P(\nxt(j))$, $z_u>0$ gives $w_u=0$ and $z_{u+1}=1+\sum_kc_{u,k}z_k\ge1$; and at $j'=\nxt(j)$ we get $z_{j'}>0$ and $w_{j'}=z_{j'+1}+\sum_kc_{j',k}z_k+1\ge1$, a contradiction. The uniqueness statement is clear from the definition, and the chains are disjoint.
+
+\step{(5).} For $k\in\supp z_K$, $w_k=0$ gives $(Dz_K)_k=-t-(Rz_\alpha)_k<0$ once $t>L$. Since $z_K\ne0$ and $D\in\Ez$ (Lemma~\ref{lem:invariance}(iii)), this is impossible.
+\end{proof}
+
+\subsection{Adjacent positive arcs}
+\begin{theorem}[Cao {\cite[Theorem~1.3]{Cao}}]\label{thm:adjacent}
+No frame has $k_+=2$ with $I_+=\{a,a+1\}$. Consequently $m(A)\ge4$ for every $A\in\Ezf\cap\Qz\setminus\Pz$.
+\end{theorem}
+
+\begin{proof}
+Let $b=a+1$. Lemma~\ref{lem:toolkit}(1) for $j=b$ gives $w_b=0$, and (2) gives $w_{a+1}>0$; but $a+1=b$. For the consequence, Corollary~\ref{cor:canonical} gives a frame of size $m=m(A)$, Lemma~\ref{lem:cycle} gives $m\ge2$, and for $m\in\{2,3\}$ the even number $k_+\ge2$ equals $2$ and the two positive arcs are adjacent.
+\end{proof}
+
+\begin{corollary}\label{cor:adjacent}
+In Corollary~\ref{cor:rigid}, if the cycle has exactly two positive arcs, they are not adjacent.
+\end{corollary}
+
+\subsection{Cut-peeling}
+\begin{lemma}[Cao {\cite[Lemma~3.2]{Cao}}]\label{lem:cut}
+Let $k_+=2$, $I_+=\{a,b\}$, and $P(b)=\{v_0=a+1,v_1,\dots,v_\ell=b\}$ with $\ell\ge1$. There are $k_1,k_2\in K$ and $u_1,u_2\in P(b)\setminus\{a+1\}$ with $r_{k_1,u_1}<0<r_{k_2,u_2}$. If $\ell=1$, then $u_1=u_2=b$ and $k_1\ne k_2$. The same holds with $a$ and $b$ exchanged.
+\end{lemma}
+
+\begin{proof}
+Take a solution of $\LCP(q^{(b)}(t),M)$, $t$ large. By Lemma~\ref{lem:toolkit}(1)--(2), $z_{v_0}=0$, $w_{v_0}>0$, $z_{v_\ell}>0$ and $w_{v_\ell}=0$. Let $r<\ell$ be least with $z_{v_{r+1}}>0$, so $z_{v_0}=\dots=z_{v_r}=0$ and $w_{v_{r+1}}=0$.
+
+\step{A negative entry, in $M$.} Let $z'=z-\sum_{i>r}z_{v_i}e_{v_i}$, nonzero since $z'_K=z_K$. Take $l\in\supp z'\cap\alpha$; then $l\notin\{v_r,\dots,v_\ell\}$, so $B_{l,v_i}=0$ for $i>r$ (that entry is nonzero only for $l=v_{i-1}$), and $q_l=1$ as $l\ne b$; hence $(Mz')_l=(Mz)_l=-1$. For $k\in\supp z_K$, $(Mz')_k=-t-\sum_{i>r}r_{k,v_i}z_{v_i}$. By $M\in\Ez$ some $r_{k_1,v_i}<0$ with $i\ge r+1\ge1$.
+
+\step{A positive entry, in $M^\alpha$.} Let $u=(w_\alpha,z_K)$ and $u'=u-\sum_{i\le r}u_{v_i}e_{v_i}$, nonzero. Take $l\in\supp u'\cap\alpha$: then $w_l>0$, $l\notin\{v_0,\dots,v_r\}$, and $l\ne v_{r+1}$ because $w_{v_{r+1}}=0$. Since $(B^{-1})_{l,v_i}\ne0$ only for $l=v_{i+1}$, we get $(M^\alpha u')_l=(M^\alpha u)_l=-q^\alpha_l=-1$ (as $l\ne a+1$). For $k\in\supp z_K$, $(M^\alpha u')_k=-q^\alpha_k-\sum_{i\le r}\rt_{k,v_i}u_{v_i}$. By $M^\alpha\in\Ez$ some $\rt_{k_2,v_i}<0$ with $i\le r\le\ell-1$. Then $v_i\in I_-$, and $\rt_{k_2,v_i}=-r_{k_2,v_{i+1}}$, so $r_{k_2,v_{i+1}}>0$ with $v_{i+1}\in P(b)\setminus\{a+1\}$.
+
+If $\ell=1$, both entries are at $b$ and have opposite signs, so $k_1\ne k_2$.
+\end{proof}
+
+\subsection{Codimension at least two}
+\begin{theorem}[Cao {\cite[Theorem~1.4]{Cao}}]\label{thm:codim1}
+A frame of size $m\ge4$ has $p\ge2$. Hence $m(A)\le n-2$ for every $A\in\Ezf\cap\Qz\setminus\Pz$ of order $n$.
+\end{theorem}
+
+\begin{proof}
+$p=0$ contradicts $z_K\ne0$ in Lemma~\ref{lem:toolkit}(1). Let $p=1$, $K=\{k\}$. By Lemma~\ref{lem:toolkit}(4), $c_k\ne0$, so $|S_k|\le3$ by Lemma~\ref{lem:W}. If $k_+\ge4$, chain-peeling puts a negative entry of $r_k$ in each of the $k_+$ disjoint chains, so $|S_k|\ge4$. If $k_+=2$, both chains have length at least $2$ (Theorem~\ref{thm:adjacent}), and Lemma~\ref{lem:cut}, applied to $P(b)$ and to $P(a)$ with the single row $k$, gives two support points of opposite signs in each of the disjoint sets $P(b)\setminus\{a+1\}$ and $P(a)\setminus\{b+1\}$; again $|S_k|\ge4$. For the consequence use Corollary~\ref{cor:canonical} and Theorem~\ref{thm:adjacent}.
+\end{proof}
+
+% ==================================================================
+\section{Codimension two}\label{sec:codim2}
+
+\begin{theorem}[Cao {\cite[Theorem~1.5]{Cao}}]\label{thm:codim2}
+No frame of size $m\ge4$ has $p=2$.
+\end{theorem}
+
+\begin{proof}[Proof of Theorem~\ref{thm:caobound} from Theorem~\ref{thm:codim2}]
+By Corollary~\ref{cor:canonical}, $A$ has a frame of size $m=m(A)$ with $p=n-m$. Then $m\ge4$ (Theorem~\ref{thm:adjacent}), $p\ge2$ (Theorem~\ref{thm:codim1}) and $p\ne2$ (Theorem~\ref{thm:codim2}). For $n\le6$ this is impossible, and for $n=7$ and $n=8$ it leaves $m=4$, respectively $m\in\{4,5\}$.
+\end{proof}
+
+The rest of this section proves Theorem~\ref{thm:codim2}. Let $M$ be a frame of size $m\ge4$ with $K=\{x,y\}$. Recall that $k_+$ is even and at least $2$ (Lemma~\ref{lem:kplus}).
+
+\subsection{Part 1: \texorpdfstring{$k_+\ge4$}{k+ >= 4}}
+By chain-peeling (Lemma~\ref{lem:toolkit}(3)), $N_x\cup N_y$ meets each of the $k_+$ disjoint chains, so
+\begin{equation}\label{eq:peelcount}
+|N_x|+|N_y|\ge|N_x\cup N_y|\ge k_+ .
+\end{equation}
+
+\step{Case 1a: $T_x\ne\emptyset$ and $T_y\ne\emptyset$.} If $N_y=\emptyset$, then $|S_x|\ge|N_x|\ge k_+\ge4$, and Lemma~\ref{lem:W} gives $T_x=\emptyset$; so $N_x,N_y\ne\emptyset$. Lemma~\ref{lem:W} gives $|N_k|+|T_k|\le|S_k|+|T_k|\le4$, and chain-breaking gives $|T_x|+|T_y|\ge k_+$. With \eqref{eq:peelcount},
+\[
+2k_+\le|N_x|+|N_y|+|T_x|+|T_y|\le8,
+\]
+so $k_+=4$ and every inequality is an equality: (i) $N_x\cap N_y=\emptyset$ and each chain contains exactly one point of $N_x\cup N_y$; (ii) $S_k=N_k$; (iii) $|T_k|=4-|N_k|$; (iv) $C$ has exactly four nonzero entries, and since each $j\in I_+$ has a witness and each entry witnesses at most one $j$ (Lemma~\ref{lem:toolkit}(4)), every nonzero entry of $C$ witnesses some $j\in I_+$. Also $1\le|N_k|\le3$.
+
+\emph{$(|N_x|,|N_y|)=(3,1)$.} Then $T_x=\{u\}$ and $N_x=S_x\subseteq X(\{u\})=A(u)$, so $N_x=\{u,u+1,u+2\}$. These points lie in three different chains by (i), so $s_u=s_{u+1}=1$. Now \eqref{eq:E1} at $(u,x)$ with $r_{x,u}<0$ gives $c_{u,x}\ge0$, and \eqref{eq:E2} at $i=u+2$ gives $s_us_{u+1}c_{u,x}r_{x,u+2}\ge0$, so $c_{u,x}\le0$. Thus $c_{u,x}=0$, a contradiction. The case $(1,3)$ is symmetric.
+
+\emph{$(|N_x|,|N_y|)=(2,2)$.} Now $|T_k|=2$ and $2=|N_k|\le|X(T_k)|\le2$, so $N_k=X(T_k)$, and Lemma~\ref{lem:W0}(b) leaves two cases.
+\begin{itemize}
+\item $m=4$ and $T_k=N_k=\{u,u+2\}$. Then $k_+=4=m$ and all $s_i=1$. \eqref{eq:E1} at $u$ gives $c_{u,k}\ge0$ and \eqref{eq:E2} at $i=u+2$ gives $c_{u,k}\le0$, so $c_{u,k}=0$, a contradiction.
+\item $T_k=\{i_k-1,i_k\}$ and $N_k=\{i_k,i_k+1\}$ for both $k$. By (i), $i_k$ and $i_k+1$ lie in different chains, so $s_{i_k}=1$. \eqref{eq:E1} at $i_k$ gives $c_{i_k,k}>0$, and \eqref{eq:E2} at $i=i_k+1$ gives $s_{i_k-1}c_{i_k-1,k}\le0$. If $s_{i_k-1}=-1$, then $c_{i_k-1,k}>0$ sits outside $I_+$ and witnesses nothing, contrary to (iv); so $i_k-1\in I_+$ and $c_{i_k-1,k}<0$. Take $j=i_x-1\in I_+$. Since $i_x\in I_+$, $\nxt(j)=i_x$ and $P(i_x)=\{i_x\}$. Column $x$ does not witness $j$, since $c_{j,x}<0<c_{i_x,x}$. Column $y$ has its only positive entry at $i_y$ and its only negative entry at $i_y-1$, so it witnesses $j$ only if $i_y=i_x-1$ or $i_y-1=i_x$; then $i_x\in N_x\cap N_y$, respectively $i_y\in N_x\cap N_y$, contradicting (i).
+\end{itemize}
+
+\step{Case 1b: $T_x=\emptyset$ (up to exchanging $x$ and $y$).} Chain-breaking gives $|T_y|\ge k_+\ge4$, so $r_y=0$ by Lemma~\ref{lem:W}. Next, $d_{yx}<0$: otherwise row $y$ of $M$ is $(0,d_{yx},d_{yy})\ge0$ (as $d_{yy}\ge0$ by \ref{F1}), so in a solution of $\LCP(q^{(j)}(t),M)$ we get $w_y\ge t>0$, $z_y=0$ and $Cz_K=c_xz_x=0$, against Lemma~\ref{lem:toolkit}(1). Finally, chain-peeling puts all its negative entries in row $x$, so $|N_x|\ge k_+\ge4$.
+
+\emph{Case $m\ge6$.} Let $i\in N_x$, $u\in T_y$, and let $\gamma=\{i,\dots,u\}$ be the forward arc, of length $L$. Suppose $3\le L\le m-3$. Then $|\gamma\cup K|\le m-1$ and $|(\alpha\setminus\gamma)\cup K|\le m-1$, so as in Theorem~\ref{thm:jacobi}, \ref{F1} and Lemma~\ref{lem:frameformulas} give $\det M_{\gamma\cup K}=0$. In $M_{\gamma\cup K}$: column $i$ has its only possible nonzero entry $r_{x,i}$ in row $x$ (as $i-1\notin\gamma$ and $r_y=0$); row $u$ has its only possible nonzero entry $c_{u,y}$ (as $u+1\notin\gamma$ and $c_x=0$); and row $y$ is $(0,\dots,0,d_{yx},d_{yy})$. A nonzero Leibniz term $\sigma$ therefore has $\sigma(x)=i$, $\sigma(u)=y$ and then $\sigma(y)=x$; the rows $l\in\gamma\setminus\{u\}$ must be mapped to the columns $\gamma\setminus\{i\}$, where row $l$ has the single entry $B_{l,l+1}=s_l$. So
+\begin{equation}\label{eq:star}
+\det M_{\gamma\cup K}=\pm\Bigl(\prod_{l\in\gamma\setminus u}s_l\Bigr)c_{u,y}\,r_{x,i}\,d_{yx}.
+\end{equation}
+As $d_{yx}\ne0$, $c_{u,y}r_{x,i}\ne0$ forces $L\in\{1,2,m-2,m-1,m\}$, that is, $i\in W_5(u)$. So $N_x\subseteq W_5(u)$ for every $u\in T_y$. Choosing a $4$-subset of $N_x$, Lemma~\ref{lem:W5} gives $|T_y|\le2$, a contradiction.
+
+\emph{Case $m\in\{4,5\}$.} Here $k_+=4$, so by Theorem~\ref{thm:adjacent} and a rotation, $s=(+,+,+,+)$ or $s=(-,+,+,+,+)$. In both cases $\{2\}$ and $\{3\}$ are chains and $4\bmod m$ lies in a third chain, so $r_{x,2},r_{x,3},r_{x,4\bmod m}<0$. Using $c_x=0$, $r_y=0$ and Lemma~\ref{lem:frameformulas} (so $\ct_x=0$, $\rt_y=0$ and $\dt_{yx}=d_{yx}$), expansion gives
+\[
+\det M_{\{i,x,y\}}=c_{i,y}r_{x,i}d_{yx},\qquad \det(M^\alpha)_{\{i+1,x,y\}}=\ct_{i+1,y}\rt_{x,i+1}d_{yx}=-s_is_{i+1}c_{i,y}r_{x,i+2}d_{yx},
+\]
+both of order $3<m$ and hence nonnegative. As $d_{yx}<0$: $c_{i,y}r_{x,i}\le0$ and $s_is_{i+1}c_{i,y}r_{x,i+2}\ge0$. At $i=2$ these give $c_{2,y}\ge0$ and $c_{2,y}\le0$; at $i=3$, $c_{3,y}\ge0$. Since $\nxt(2)=3$ and $P(3)=\{3\}$, chain-breaking at $j=2$ fails.
+
+\subsection{Part 2: \texorpdfstring{$k_+=2$}{k+ = 2}}
+Let $I_+=\{a,b\}$, $P(b)=\{a+1,\dots,b\}$, $P(a)=\{b+1,\dots,a\}$; neither chain has length $1$ (Theorem~\ref{thm:adjacent}), and $I_-=\alpha\setminus\{a,b\}$. For a solution of $\LCP(q^{(j)}(t),M)$ with $j\in\{a,b\}$ and $t$ large:
+\begin{enumerate}[label=(\Alph*),leftmargin=2.2em]
+\item[(Z)] if $j=b$, then $z_{a+1}=0$ and $w_b=0$; if $j=a$, then $z_{b+1}=0$ and $w_a=0$ (Lemma~\ref{lem:toolkit}(1)--(2));
+\item[(U)] for $u\in I_-$, $w_u=-z_{u+1}+\sum_kc_{u,k}z_k+1\ge0$; in particular $z_{u+1}\le1$ if $c_{u,\cdot}\le0$;
+\item[(BD)] since $\alpha=\{u+1:u\in I_-\}\cup\{a+1,b+1\}$, if $z_{u+1}$ ($u\in I_-$), $z_{a+1}$ and $z_{b+1}$ are bounded independently of $t$, Lemma~\ref{lem:toolkit}(5) gives a contradiction.
+\end{enumerate}
+
+\step{Case 2a: $T_x=\emptyset$.} Use $\LCP(q^{(b)}(t),M)$. If $c_{u,y}<0$ for some $u\in I_-$, then (U) gives $|c_{u,y}|z_y\le1$. Otherwise $c_{\cdot,y}\ge0$ on $I_-$, and chain-breaking at $j=b$ needs $c_{b,y}>0$ or $c_{u,y}<0$ with $u\in P(a)$; the points of $P(a)$ other than $a$ lie in $I_-$, so $c_{b,y}>0$ or $c_{a,y}<0$. In the first case $w_b=z_{b+1}+c_{b,y}z_y-1=0$ gives $c_{b,y}z_y\le1$; in the second $w_a=z_{a+1}+c_{a,y}z_y+1=c_{a,y}z_y+1\ge0$ gives $z_y\le1/|c_{a,y}|$. So $z_y\le L_0$ with $L_0$ independent of $t$, and then $z_{u+1}\le1+|c_{u,y}|L_0$ ($u\in I_-$), $z_{a+1}=0$ and $z_{b+1}=1-c_{b,y}z_y\le1+|c_{b,y}|L_0$. (BD) gives a contradiction.
+
+\step{Case 2b: $T_x,T_y\ne\emptyset$ and some chain has length $2$; by symmetry $P(b)=\{a+1,b\}$.} Lemma~\ref{lem:cut} with $\ell=1$ gives two different rows with entries of opposite signs at $b$; name them so that $r_{x,b}<0<r_{y,b}$. Theorem~\ref{thm:jacobi} gives $T_k\subseteq W(b)=\{a,a+1,b\}$ for both $k$. Since $s_a=1$ and $s_{a+1}=-1$, \eqref{eq:E1} at $b$ and \eqref{eq:E2} at $i=b$ give $c_{b,k}r_{k,b}\le0$ and $c_{a,k}r_{k,b}\le0$, so
+\begin{equation}\label{eq:2bsigns}
+c_{a,x},\,c_{b,x}\ge0,\qquad c_{a,y},\,c_{b,y}\le0 .
+\end{equation}
+\emph{Claim: $c_{a+1,x}=c_{a+1,y}=0$.} If $m=4$, then $P(a)=\{b+1,a\}$, and Lemma~\ref{lem:cut} on $P(a)$ gives $r_{x,a}\ne0\ne r_{y,a}$; as $a\notin A(a+1)=\{a+1,a+2,a+3\}$, Theorem~\ref{thm:jacobi} gives $c_{a+1,k}=0$. If $m\ge5$, then $|P(a)|=m-2\ge3$ and $G_a:=P(a)\setminus\{b+1\}=\{b+2,\dots,b+m-2\}$. Writing points as $b+{}$offset, $A(a+1)=\{a+1,b,b+1\}$ has offsets $\{m-1,0,1\}$, disjoint from $[2,m-2]$. So if $c_{a+1,k}\ne0$, then $S_k\subseteq A(a+1)$ misses $G_a$. Lemma~\ref{lem:cut} on $P(a)$ needs a negative and a positive entry of $R$ in $G_a$, so at most one $c_{a+1,k}$ is nonzero. If exactly one is, say $c_{a+1,k}\ne0$, the other row $k'$ has two distinct support points $u_1,u_2\in G_a$, and also $b\in S_{k'}$. For $v\in T_{k'}$, Theorem~\ref{thm:jacobi} gives $\{b,u_1,u_2\}\subseteq A(v)$. The $3$-arcs through $b$ have offsets $\{0,1,2\}$, $\{m-1,0,1\}$, $\{m-2,m-1,0\}$, and for $m\ge5$ each contains at most one offset in $[2,m-2]$. This contradiction proves the claim.
+
+So $T_k\subseteq\{a,b\}$, i.e.\ $c_{u,\cdot}=0$ for $u\in I_-$, and (U) gives $z_{u+1}\le1$ in $\LCP(q^{(a)}(t),M)$ and in $\LCP(q^{(b)}(t),M)$. Now split by \eqref{eq:2bsigns}.
+\begin{itemize}
+\item $c_{b,y}=0$. In $\LCP(q^{(b)}(t),M)$, $z_{a+1}=0$ and $w_b=z_{b+1}+c_{b,x}z_x-1=0$ with $c_{b,x}\ge0$ gives $z_{b+1}\le1$. (BD).
+\item $c_{a,y}=0$. In $\LCP(q^{(a)}(t),M)$, $z_{b+1}=0$ and $w_a=z_{a+1}+c_{a,x}z_x-1=0$ gives $z_{a+1}\le1$. (BD).
+\item $c_{a,y}<0$ and $c_{b,y}<0$. Theorem~\ref{thm:jacobi} gives $S_y\subseteq A(a)\cap A(b)$, which is $\{b\}$ for $m\ge5$ and $\{a,b\}$ for $m=4$; in both cases $b+1=a+3\notin S_y$ (since $a+3\in A(a)$ would need $m\mid1,2$ or $3$). If $c_{a,x}>0$, then $S_x\subseteq A(a)$ also misses $b+1$; in $\LCP(q^{(b)}(t),M)$, $Rz_\alpha$ does not involve $z_{b+1}$ and every other coordinate of $z_\alpha$ lies in $[0,1]$, so Lemma~\ref{lem:toolkit}(5) gives a contradiction. If $c_{a,x}=0$, then in $\LCP(q^{(b)}(t),M)$, $w_a=c_{a,y}z_y+1\ge0$ gives $z_y\le1/|c_{a,y}|$, and $w_b=0$ gives $z_{b+1}=1-c_{b,x}z_x-c_{b,y}z_y\le1+|c_{b,y}|/|c_{a,y}|$. (BD).
+\end{itemize}
+
+\step{Case 2c: $T_x,T_y\ne\emptyset$ and $|P(a)|,|P(b)|\ge3$ (so $m\ge6$).} Put $G_b=P(b)\setminus\{a+1\}=\{a+2,\dots,b\}$ and $G_a=P(a)\setminus\{b+1\}=\{b+2,\dots,a\}$; each has at least two points, and $\Z_m=\{a+1\}\sqcup G_b\sqcup\{b+1\}\sqcup G_a$ in cyclic order. By Lemma~\ref{lem:cut}, (Cb) $G_b$ contains a negative and a positive entry of $R$, and (Ca) so does $G_a$. By Theorem~\ref{thm:jacobi}, $S_k\subseteq A(v)$ for every $v\in T_k$.
+
+\emph{(G) A $3$-arc that meets both $G_a$ and $G_b$ is $\{a,a+1,a+2\}$ or $\{b,b+1,b+2\}$.} Indeed the successor of a point of $G_b$ lies in $G_b\cup\{b+1\}$ and that of $b+1$ in $G_a$; symmetrically for $G_a$. A walk $v,v+1,v+2$ meeting both sets must therefore contain a gap vertex $g\in\{a+1,b+1\}$ together with both its neighbours.
+
+Say that row $k$ \emph{crosses} if $S_k$ meets both $G_a$ and $G_b$. By (G) a crossing row has $S_k\subseteq\{a,a+1,a+2\}$ with $a,a+2\in S_k$ (it \emph{crosses at $a+1$}), or the same with $b$ in place of $a$.
+
+\emph{(X) If row $k$ crosses at $a+1$, then $T_k=\{a\}$, and $r_{k,a}$, $r_{k,a+2}$ are nonzero of sign $-\sgn c_{a,k}$; similarly at $b+1$.} For $v\in T_k$ we need $\{a,a+2\}\subseteq A(v)$; the arcs through $a$ start at $a,a-1,a-2$ and those through $a+2$ at $a,a+1,a+2$, and for $m\ge6$ the only common start is $a$. Since $a+1\in I_-$ (as $|P(b)|\ge3$), $s_as_{a+1}=-1$; \eqref{eq:E1} at $a$ gives $c_{a,k}r_{k,a}\le0$, and \eqref{eq:E2} at $i=a+2$ gives $c_{a,k}r_{k,a+2}\le0$.
+
+\emph{Case ($\alpha$): no row crosses.} If both rows met $G_b$, neither would meet $G_a$, against (B4a). So exactly one row, say $x$, meets $G_b$, and by (B4b) it has $u_1,u_2\in G_b$ with $r_{x,u_1}$ and $r_{x,u_2}$ of opposite signs; by (B4a), row $y$ has two points of opposite signs in $G_a$.
+\begin{itemize}
+\item \emph{$T_x\subseteq P(b)\setminus\{b\}\subseteq I_-$.} Order the two points along $G_b$, so $u_2=u_1+d$ with $1\le d\le|G_b|-1\le m-5$. If $\{u_1,u_2\}\subseteq A(v)$, then $u_1=v+e$ and $u_2=v+e'$ with $e,e'\in\{0,1,2\}$ and $e'-e\equiv d$; since $|e'-e|\le2$ and $1\le d\le m-5$, this forces $e'-e=d\in\{1,2\}$. So $v\in\{u_1-1,u_1\}$ if $d=1$ and $v=u_1$ if $d=2$. As $a+2\le u_1<u_2\le b$ along the chain, $v\in\{a+1,\dots,b-1\}=P(b)\setminus\{b\}$.
+\item \emph{The nonzero entries of $c_x$ have one sign.} This is trivial if $|T_x|=1$. Otherwise $d=1$ and $T_x=\{u_1-1,u_1\}\subseteq I_-$. \eqref{eq:E1} at $u_1$ gives $\sgn c_{u_1,x}=-\sgn r_{x,u_1}$, and \eqref{eq:E2} at $i=u_1+1=u_2$, with $s_{u_1-1}s_{u_1}=1$, gives $\sgn c_{u_1-1,x}=\sgn r_{x,u_2}=-\sgn r_{x,u_1}$.
+\item Symmetrically, $T_y\subseteq P(a)\setminus\{a\}\subseteq I_-$ and the nonzero entries of $c_y$ have one sign.
+\item Hence $c_{a,\cdot}=c_{b,\cdot}=0$. Chain-breaking at $j=a$ needs some $c_{u,k}<0$ with $u\in P(\nxt(a))=P(b)$; as $T_y\cap P(b)=\emptyset$, $k=x$, so $c_x\le0$. Symmetrically ($j=b$) $c_y\le0$.
+\item In $\LCP(q^{(b)}(t),M)$: (U) gives $z_{u+1}\le1$ for $u\in I_-$; $z_{a+1}=0$; and $w_b=z_{b+1}-1=0$. (BD) gives a contradiction.
+\end{itemize}
+
+\emph{Case ($\beta$): some row crosses.} By the symmetries $x\leftrightarrow y$ and $a\leftrightarrow b$, say row $x$ crosses at $a+1$. By (X), $T_x=\{a\}$, and row $x$ meets $G_a$ only at $a$ and $G_b$ only at $a+2$, both with the sign $\sigma=-\sgn c_{a,x}$. By (B4a) and (B4b), row $y$ has an entry of sign $-\sigma$ in $G_a$ and one in $G_b$, so $y$ crosses too.
+\begin{itemize}
+\item \emph{$y$ crosses at $a+1$.} Then $T_y=\{a\}$, so $c_{u,\cdot}=0$ for $u\ne a$. In $\LCP(q^{(b)}(t),M)$: $z_{u+1}\le1$ ($u\in I_-$), $z_{a+1}=0$, $w_b=z_{b+1}-1=0$. (BD).
+\item \emph{$y$ crosses at $b+1$.} Then $T_y=\{b\}$, so $c_{u,\cdot}=0$ for $u\in I_-$, $c_{a,y}=0$ and $c_{b,x}=0$. If $c_{a,x}>0$: in $\LCP(q^{(a)}(t),M)$, $z_{b+1}=0$, $z_{u+1}\le1$, and $w_a=z_{a+1}+c_{a,x}z_x-1=0$ gives $z_{a+1}\le1$; (BD). If $c_{b,y}>0$: in $\LCP(q^{(b)}(t),M)$, $z_{a+1}=0$ and $w_b=z_{b+1}+c_{b,y}z_y-1=0$ gives $z_{b+1}\le1$; (BD). Otherwise $c_{a,x}<0$ and $c_{b,y}<0$, and (X) gives $r_{x,a},r_{x,a+2}>0$ and $r_{y,b},r_{y,b+2}>0$. In $G_b$, row $x$ is supported only at $a+2$ (positive) and row $y$ only on $\{b,b+1,b+2\}\cap G_b=\{b\}$ (positive). So $G_b$ has no negative entry of $R$, against (B4b).
+\end{itemize}
+
+\step{Exhaustiveness.} Part~1 covers $k_+\ge4$ and splits into 1a (both columns of $C$ nonzero) and 1b; 1b splits into $m\ge6$ and $m\in\{4,5\}$. Part~2 covers $k_+=2$: 2a (a zero column), and otherwise 2b if some chain has length $2$ and 2c if not (chains of length $1$ are excluded). This proves Theorem~\ref{thm:codim2}.\qed
+
+\begin{remark}[comparison with \cite{Cao}]\label{rem:cao}
+Sections~\ref{sec:frames}--\ref{sec:codim2} follow \cite{Cao} closely. I checked the steps of \cite{Cao} that are used here and found no error; the following points are where I supplied a step that \cite{Cao} states without a full argument, or chose a different route.
+\begin{enumerate}[label=(\roman*)]
+\item The cycle lemma (Lemma~\ref{lem:cycle}) avoids \cite[Theorem~3.4]{MP95}; see Remark~\ref{rem:D1}.
+\item That $k_+\ge2$ holds in \emph{every} frame (Lemma~\ref{lem:kplus}) is stated explicitly, since chain arguments in derived frames need $\nxt(j)\ne j$.
+\item The window counts (Lemmas~\ref{lem:W0} and~\ref{lem:W}) are proved for all $m$, with $S_k=\supp r_k$ in place of $N_k$.
+\item The five-arc bound of Case~1b: \cite{Cao} states that three distinct $5$-arcs meet in at most three points and, for $m\ge7$, deduces it from the fact that only $W_5(u\pm1)$ meet $W_5(u)$ in four points; Lemma~\ref{lem:W5} gives a self-contained proof of the form we need, for every $4$-set and every $m\ge6$.
+\item In Case~2b with $m=4$, the claim $c_{a+1,k}=0$ follows from Theorem~\ref{thm:jacobi} alone, so the sub-split on the signs of $r_{\cdot,a}$ in \cite{Cao} is not needed.
+\item In Case~2c($\alpha$) I justify why one row carries both signs in $G_b$, and bound $z_\alpha$ directly from $c\le0$ on $I_-$ instead of first bounding $z_K$.
+\item In Case~2c($\beta$) I prove (X), that a crossing row has $T_k=\{a\}$, which \cite{Cao} asserts; this uses $m\ge6$.
+\end{enumerate}
+The identity \eqref{eq:star} and the window lemmas were also checked by computer for small $m$ (Appendix~\ref{app:lemmas}); the proofs above do not depend on these checks.
+\end{remark}
+
+% ==================================================================
+\section{Deletion}\label{sec:deletion}
+
+The idea of this section is simple: if a frame has an index set $S\subseteq K$ that is coupled to the rest in only one direction, then the principal submatrix on the complement is again in $\Ezf\cap\Qz$; it still contains $B$, so it is not $\Pz$, and its order is smaller.
+
+\begin{lemma}[block deletion]\label{lem:blockdel}
+Let $M'\in\Ezf\cap\Qz$ have order $n$, let $\emptyset\ne S\subsetneq[n]$ and $S^c=[n]\setminus S$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item \textup{(DEL)} If $M'_{S,S^c}\ge0$, then $M'_{S^c}\in\Ezf\cap\Qz$.
+\item \textup{(DEL0)} If $M'_{S^c,S}=0$, then $M'_{S^c}\in\Ezf\cap\Qz$.
+\end{enumerate}
+Consequently, if $M'$ is a PPT of a frame, $S\subseteq K$, $M'_{S^c}$ has a negative principal minor (for instance, it contains an $\alpha$-block equal to $B$ or $B^{-1}$), and \Hn\ holds, then neither $M'_{S,S^c}\ge0$ nor $M'_{S^c,S}=0$ is possible.
+\end{lemma}
+
+\begin{proof}
+$M'_{S^c}\in\Ezf$ by Lemma~\ref{lem:invariance}(iii). Let $q'$ be feasible for $M'_{S^c}$, with witness $z'$.
+(a) The vector $q=(q',\mathbf 1_S)$ is feasible for $M'$, with witness $(z',0)$, since $M'_{S,S^c}z'+\mathbf 1\ge\mathbf1$. Let $(z,w)$ solve $\LCP(q,M')$. If $z_S\ne0$, then $M'_S\in\Ez$ gives $i\in S$ with $z_i>0$ and $(M'_Sz_S)_i\ge0$; but $w_i=0$ means $(M'_Sz_S)_i=-1-(M'_{S,S^c}z_{S^c})_i\le-1$. So $z_S=0$, and $(z_{S^c},w_{S^c})$ solves $\LCP(q',M'_{S^c})$.
+(b) For $T$ large, $q=(q',T\mathbf 1_S)$ is feasible for $M'$ with witness $(z',0)$. If $(z,w)$ solves $\LCP(q,M')$, then $w_{S^c}=M'_{S^c}z_{S^c}+M'_{S^c,S}z_S+q'=M'_{S^c}z_{S^c}+q'$, so $(z_{S^c},w_{S^c})$ solves $\LCP(q',M'_{S^c})$.
+For the consequence: $M'_{S^c}$ would be a matrix of order less than $n$ in $\Ezf\cap\Qz$ that is not $\Pz$.
+\end{proof}
+
+When $S=\{Z\}$ is a single index we speak of deleting $Z$. We now work in frames of size $4$, with arbitrary $s$ and $p$. The next two lemmas show that certain entries $d_{kZ}$ vanish when $c_Z=0$.
+
+\begin{lemma}[pivot on a zero column]\label{lem:GP}
+Let $M$ be a frame of size $4$, and let $Z,k\in K$ be distinct with $c_Z=0$ and $d_{ZZ}>0$. If some $u\in T_k$ has $r_{Z,u-1}\ne0$, then $d_{kZ}=0$.
+\end{lemma}
+
+\begin{proof}
+The PPT on $\{Z\}$ is valid, and since $c_Z=0$ its $\alpha$-block is $B$; so $M^{\{Z\}}$ is a frame (Lemma~\ref{lem:stable}(b)). By \eqref{eq:ppt} its column of $C$ for $k$ is $c_k-c_Zd_{Zk}/d_{ZZ}=c_k$ and its row of $R$ for $k$ is $r_k-d_{kZ}r_Z/d_{ZZ}$. Since $u\notin\{u-1,u-2,u-3\}$, Theorem~\ref{thm:jacobi} at $(u,i=u-1)$, in $M$ and in $M^{\{Z\}}$, gives $r_{k,u-1}=0$ and $r_{k,u-1}-d_{kZ}r_{Z,u-1}/d_{ZZ}=0$. Hence $d_{kZ}r_{Z,u-1}=0$.
+\end{proof}
+
+\begin{lemma}[diagonal lemma]\label{lem:DIAG}
+Let $M$ be a frame of size $4$, and let $Z,k\in K$ be distinct with $c_Z=0$ and $d_{kZ}\ne0$. Assume $r_k=0$ or $d_{ZZ}=0$. If $j\in\Z_4$ has $c_{j,k}\ne0$ and $r_{Z,j}\ne0$, then
+\[
+s_{j-1}\,r_{Z,j-1}\,r_{Z,j}\le0 .
+\]
+\end{lemma}
+
+\begin{proof}
+Let $\mathcal S=\{j,k,Z\}$ and $N=M_{\mathcal S}$; in the order $(j,k,Z)$,
+\[
+N=\begin{pmatrix}0&c_{j,k}&0\\ r_{k,j}&d_{kk}&d_{kZ}\\ r_{Z,j}&d_{Zk}&d_{ZZ}\end{pmatrix},\qquad \det N=c_{j,k}d_{kZ}r_{Z,j}-c_{j,k}r_{k,j}d_{ZZ}=c_{j,k}d_{kZ}r_{Z,j}\ne0
+\]
+under either hypothesis. So the PPT $M^{\mathcal S}$ is valid. By cofactors, $(N^{-1})_{jZ}=c_{j,k}d_{kZ}/\det N=1/r_{Z,j}$, $(N^{-1})_{kZ}=0$, $(N^{-1})_{kk}=0$ and $(N^{-1})_{jk}=-c_{j,k}d_{ZZ}/\det N$. The index $j-1\notin\mathcal S$ has $M_{j-1,j-1}=0$, $M_{j-1,\mathcal S}=(s_{j-1},c_{j-1,k},0)$ and $M_{\mathcal S,j-1}=(0,r_{k,j-1},r_{Z,j-1})^T$ (as $B_{j,j-1}=0$ and $c_Z=0$). By \eqref{eq:ppt},
+\[
+(M^{\mathcal S})_{j-1,j-1}=-s_{j-1}\bigl((N^{-1})_{jk}r_{k,j-1}+(N^{-1})_{jZ}r_{Z,j-1}\bigr)-c_{j-1,k}\bigl((N^{-1})_{kk}r_{k,j-1}+(N^{-1})_{kZ}r_{Z,j-1}\bigr).
+\]
+The product $(N^{-1})_{jk}r_{k,j-1}$ vanishes under either hypothesis. So
+\[
+(M^{\mathcal S})_{j-1,j-1}=-s_{j-1}r_{Z,j-1}/r_{Z,j}.
+\]
+This is a $1\times1$ principal minor of a PPT, hence nonnegative by \ref{F1}.
+\end{proof}
+
+\begin{definition}\label{def:settled}
+Let $M$ be a frame of size $4$, and $Z,k\in K$ with $c_Z=0\ne c_k$. The pair $(k,Z)$ is \emph{settled} if
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item $r_k=0$, and some $j\in T_k$ has $s_{j-1}r_{Z,j-1}r_{Z,j}>0$; or
+\item some $u\in T_k$ has $r_{Z,u-1}\ne0$, and some $j\in T_k$ has $s_{j-1}r_{Z,j-1}r_{Z,j}>0$.
+\end{enumerate}
+This depends only on $s$ and on the sign patterns of $c_k$, $r_k$ and $r_Z$.
+\end{definition}
+
+\begin{lemma}\label{lem:settled}
+If $(k,Z)$ is settled, then $d_{kZ}=0$.
+\end{lemma}
+
+\begin{proof}
+Suppose $d_{kZ}\ne0$. Note $d_{ZZ}\ge0$ by \ref{F1}. If $r_k=0$ or $d_{ZZ}=0$, Lemma~\ref{lem:DIAG} at the index $j$ of the definition (where $c_{j,k}\ne0\ne r_{Z,j}$) gives $s_{j-1}r_{Z,j-1}r_{Z,j}\le0$, a contradiction. Otherwise $d_{ZZ}>0$ and $r_k\ne0$, so we are in case (ii), and Lemma~\ref{lem:GP} with the index $u$ gives $d_{kZ}=0$.
+\end{proof}
+
+\begin{theorem}[deletion of isolated zero columns]\label{thm:Zp}
+Assume \Hn. Let $M$ be a frame of size $4$ and order $n$, let $K_Z=\{k\in K:c_k=0\}$ and $K_C=K\setminus K_Z$. If $K_Z\ne\emptyset$ and every pair $(k,Z)\in K_C\times K_Z$ is settled, then we have a contradiction.
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{lem:settled}, $D_{K_C,K_Z}=0$; also $C_{\alpha,K_Z}=0$. So $M_{\alpha\cup K_C,K_Z}=0$, and Lemma~\ref{lem:blockdel}(b) with $S=K_Z$ applies; $M_{\alpha\cup K_C}$ contains $B$, which has determinant $-1$.
+\end{proof}
+
+\begin{corollary}\label{cor:ZpF}
+Assume \Hn. Let $M$ be a frame of size $4$ with $s=(+,+,+,+)$ and order $n$. Then it is impossible that $K_Z\ne\emptyset$ and $r_Z<0$ entrywise for every $Z\in K_Z$.
+\end{corollary}
+
+\begin{proof}
+For $k\in K_C$ and $Z\in K_Z$, any $u=j\in T_k$ satisfies condition (ii) of Definition~\ref{def:settled}, since all $s_i=1$ and all $r_{Z,i}<0$. Apply Theorem~\ref{thm:Zp}.
+\end{proof}
+
+% ==================================================================
+\section{Order seven}\label{sec:n7}
+
+\subsection{Setting}
+Let $A\in\Ezf\cap\Qz\setminus\Pz$ have order $7$. By Theorem~\ref{thm:caobound} and Corollary~\ref{cor:canonical}, a PPT of $A$, after permutation and row scaling, is a frame $M$ of size $m=4$ with $p=3$. By Lemma~\ref{lem:kplus} and Theorem~\ref{thm:adjacent}, $k_+\in\{2,4\}$, and if $k_+=2$ the positive arcs are opposite. After a rotation of $\alpha$,
+\[
+s=O:=(+,-,+,-)\qquad\text{or}\qquad s=F:=(+,+,+,+).
+\]
+For $O$, $I_+=\{0,2\}$ with chains $P(0)=\{3,0\}$ and $P(2)=\{1,2\}$; for $F$, every chain is a single point. By Theorem~\ref{thm:caobound}, Stone's conjecture holds in orders up to $6$, so \textup{(H$_{<7}$)} holds and Lemma~\ref{lem:blockdel} and Theorem~\ref{thm:Zp} apply to $M$ and to its PPTs.
+
+The dual frame of Lemma~\ref{lem:stable}(a) maps $O$ to $(s_3,s_2,s_1,s_0)=(-,+,-,+)$, a rotation of $O$, and $F$ to $F$; for $F$ it acts by $c'_{j,k}=-c_{-j-1,k}$ and $r'_{k,j}=r_{k,1-j}$.
+
+\subsection{Sign-level conditions}\label{subsec:sign}
+The finite checks work with sign patterns. If $f$ is a polynomial in some real variables and $\sigma$ assigns a sign in $\{-1,0,1\}$ to each variable, let $\pi_\sigma(f)$ be $\{0\}$ if every monomial of $f$ vanishes under $\sigma$, $\{\varepsilon\}$ if all non-vanishing monomials have sign $\varepsilon$, and $\{-1,0,1\}$ otherwise. If the variables take real values with signs $\sigma$, then $\sgn f\in\pi_\sigma(f)$. For a square matrix whose entries are signed variables or constants, we apply this to the Leibniz expansion of its determinant.
+
+\begin{definition}[admissible row types]\label{def:rowtype}
+Fix $s\in\{O,F\}$. Let $\rho,\kappa\in\{-1,0,1\}^4$ and $\delta,\tilde\delta\in\{0,1\}$. Let $P$ be the $5\times5$ sign matrix on the indices $\alpha\cup\{k\}$ with $P_{i,i+1}=s_i$, $P_{i,k}=\kappa_i$, $P_{k,i}=\rho_i$, $P_{kk}=\delta$ (the pattern of $M_{\alpha\cup k}$), and $Q$ the one with $Q_{i+1,i}=s_i$, $Q_{i+1,k}=-s_i\kappa_i$, $Q_{k,i}=s_i\rho_{i+1}$, $Q_{kk}=\tilde\delta$ (the pattern of $(M^\alpha)_{\alpha\cup k}$, by Lemma~\ref{lem:frameformulas}); all other entries are $0$. The pair $(\rho,\kappa)$ is an \emph{admissible row type} if for some $\delta,\tilde\delta$:
+\begin{enumerate}[label=\textup{(R\arabic*)}]
+\item\label{R1} $\tilde\delta\in\pi(d-\sum_is_i\,r_{i+1}c_i)$, evaluated at the signs $\sgn d=\delta$, $\sgn r=\rho$, $\sgn c=\kappa$;
+\item\label{R2} for every $J\subseteq\alpha$, the set $\Pi_J=\pi(\det P_{J\cup k})\cap\bigl(-\pi(\det Q_{(\alpha\setminus J)\cup k})\bigr)$, from which $-1$ is removed if $|J|\le2$ and $+1$ is removed if $|J|\ge2$, is nonempty;
+\item\label{R3} if $|J|=3$ and $\Pi_J=\{-1\}$, then $P_{J\cup k}$ has exactly four nonzero entries, which form a directed Hamiltonian cycle with four positive arcs or with two non-adjacent positive arcs; and if $|J|=1$ and $\Pi_J=\{1\}$, the same holds for $Q_{(\alpha\setminus J)\cup k}$.
+\end{enumerate}
+\end{definition}
+
+\begin{lemma}\label{lem:rowtype}
+In a frame of size $4$ with sign vector $s$ (any $p$), every $k\in K$ has an admissible row type $(\sgn r_k,\sgn c_k)$, witnessed by $\delta=\sgn d_{kk}$ and $\tilde\delta=\sgn\dt_{kk}$.
+\end{lemma}
+
+\begin{proof}
+$d_{kk},\dt_{kk}\ge0$ by \ref{F1}, and \ref{R1} is the formula for $\dt_{kk}$ in Lemma~\ref{lem:frameformulas}. The actual sign of $\det M_{J\cup k}$ lies in $\pi(\det P_{J\cup k})$, and by Lemma~\ref{lem:frameformulas} it equals $-\sgn\det(M^\alpha)_{(\alpha\setminus J)\cup k}\in-\pi(\det Q_{(\alpha\setminus J)\cup k})$. If $|J|\le2$, then $M_{J\cup k}$ has order at most $3$, and if $|J|\ge2$, then $(M^\alpha)_{(\alpha\setminus J)\cup k}$ has order at most $3$; \ref{F1} removes the signs as stated. This gives \ref{R2}. If $\Pi_J=\{-1\}$ with $|J|=3$, then $\det M_{J\cup k}<0$ is a negative minor of order $4$, and \ref{R3} follows from Corollaries~\ref{cor:rigid} and~\ref{cor:adjacent}; likewise for $M^\alpha$.
+\end{proof}
+
+\begin{definition}[admissible multisets]\label{def:multiset}
+A multiset $\mathcal R$ of row types satisfies the \emph{chain conditions} for $s$ if:
+\begin{enumerate}[label=\textup{(R\arabic*)},start=4]
+\item\label{R4} for every $j\in I_+$ some $(\rho,\kappa)\in\mathcal R$ has $\rho_u<0$ for some $u\in P(j)$;
+\item\label{R5} for every $j\in I_+$ some $(\rho,\kappa)\in\mathcal R$ has $\kappa_j>0$ or $\kappa_u<0$ for some $u\in P(\nxt(j))$;
+\item\label{R6} if $k_+=2$: for every $b\in I_+$, with $a=p(b)$, some member has $\rho_u<0$ and some member has $\rho_{u'}>0$, for some $u,u'\in P(b)\setminus\{a+1\}$.
+\end{enumerate}
+$\mathcal R$ is \emph{admissible} if all its members are admissible row types and both $\mathcal R$ (for $s$) and its image under the dual map of Lemma~\ref{lem:stable}(a) (for $s'$) satisfy \ref{R4}--\ref{R6}.
+\end{definition}
+
+\begin{lemma}\label{lem:multiset}
+The multiset of row types of a frame of size $4$ is admissible.
+\end{lemma}
+
+\begin{proof}
+Lemma~\ref{lem:rowtype}, and Lemma~\ref{lem:toolkit}(3), (4) and Lemma~\ref{lem:cut}, applied in $M$ and in the dual frame.
+\end{proof}
+
+The last ingredient propagates Cao's test vectors through the equations of $\alpha$; it is the argument of Lemma~\ref{lem:toolkit}(1), (2) and (5), written for a general right-hand side.
+
+\begin{lemma}[LCP propagation]\label{lem:L4}
+Let $M$ be a frame of size $4$ with sign vector $s$, and let $q_\alpha\in\{-1,0,1\}^4$ satisfy: $q_i\ge0$ whenever $s_i=-1$, and $\LCP(q_\alpha,B)$ has no solution. Put $\hat q_i=-s_{i-1}q_{i-1}$. A \emph{branch} is a pair $(\tau,\Sigma)$ with $\tau\in\{\mathsf z,\mathsf w,\mathsf 0\}^\alpha$ and $\emptyset\ne\Sigma\subseteq K$. In the variables $z_i,w_i$ $(i\in\alpha)$ and $z_k$ $(k\in K)$ consider the equations
+\[
+E_i:\quad w_i-s_iz_{i+1}-\sum_{k\in K}c_{i,k}z_k-q_i=0\qquad(i\in\alpha).
+\]
+Call $z_i$ \emph{live} if $\tau_i=\mathsf z$, $w_i$ live if $\tau_i=\mathsf w$, and $z_k$ live if $k\in\Sigma$; all other variables are \emph{dead}. Let $\mathfrak B$ be the smallest set of variables that contains the dead ones and has the property: if all live variables with positive (respectively negative) coefficient in some $E_i$ lie in $\mathfrak B$, then so do all live variables with negative (respectively positive) coefficient in $E_i$. Then some branch satisfies all of:
+\begin{enumerate}[label=\textup{(P\arabic*)}]
+\item some $i$ has $\tau_i=\mathsf z$ and $q_i\le0$;
+\item some $i$ has $\tau_i=\mathsf w$ and $\hat q_i\le0$;
+\item for each $i$, the signs of the coefficients of the live variables in $E_i$, together with the sign of $-q_i$ if $q_i\ne0$, do not form a single sign;
+\item some $k\in\Sigma$ and $i\in\alpha$ have $r_{k,i}<0$ and $z_i\notin\mathfrak B$;
+\item some $k\in\Sigma$ and $i\in\alpha$ have $s_ir_{k,i+1}<0$ and $w_i\notin\mathfrak B$.
+\end{enumerate}
+Whether a branch satisfies \textup{(P1)--(P5)} depends only on $s$, $q_\alpha$ and the sign patterns of $C$ and $R$.
+\end{lemma}
+
+\begin{proof}
+Let $q(t)=(q_\alpha,t\mathbf 1_K)$. The vector $z=2\sum_{i\in I_+}e_{i+1}$ gives $(Mz+q(t))_i=2+q_i\ge1$ for $i\in I_+$, $=q_i\ge0$ for $i\in I_-$, and $>0$ on $K$ for large $t$; so $\LCP(q(t),M)$ has a solution $(z,w)$ for every large $t$. If $z_K=0$, then $(z_\alpha,w_\alpha)$ solves $\LCP(q_\alpha,B)$; so $z_K\ne0$. Assign to each solution the branch with $\tau_i=\mathsf z$ if $z_i>0$, $\tau_i=\mathsf w$ if $w_i>0$, $\tau_i=\mathsf 0$ if $z_i=w_i=0$ (complementarity excludes $z_i,w_i>0$), and $\Sigma=\supp z_K$; then the live variables are exactly the positive ones and the dead ones vanish. There are finitely many branches, so one of them, $(\tau,\Sigma)$, occurs for a sequence $t_n\to\infty$; fix such solutions. The equations $E_i$ are the rows $\alpha$ of $w=Mz+q$.
+(P1): $M\in\Ez$ at $z\ne0$ gives $i$ with $z_i>0$ and $(Mz)_i\ge0$; then $w_i=0$, so $q_i=-(Mz)_i\le0$; and $i\notin K$ because $(Mz)_k=-t<0$ when $z_k>0$. So $\tau_i=\mathsf z$.
+(P2): the pivoted solution $(u,v)$, $u=(w_\alpha,z_K)\ne0$, solves $v=M^\alpha u+q^\alpha$ with $q^\alpha_i=\hat q_i$ on $\alpha$ and $q^\alpha_k=t-(RB^{-1}q_\alpha)_k>0$ for large $t$. $M^\alpha\in\Ez$ gives $l$ with $u_l>0$ and $(M^\alpha u)_l\ge0$, and $v_l=0$, so $q^\alpha_l\le0$; thus $l\in\alpha$, $w_l>0$ and $\tau_l=\mathsf w$.
+(P3): in $E_i$ the dead variables vanish and the live ones are positive, so the nonzero terms cannot all have one sign.
+For (P4) and (P5), note first that every variable in $\mathfrak B$ is bounded along the sequence: dead variables are $0$, and if, in $E_i$, all live variables with positive coefficients are bounded, then the sum of the others, with positive weights, equals a bounded quantity minus $q_i$ and is therefore bounded. (P4): $D\in\Ez$ applied to $z_K$ gives $k\in\Sigma$ with $(Dz_K)_k\ge0$, and $w_k=0$ gives $(Rz_\alpha)_k\le-t_n$. Some choice of $k$ occurs infinitely often; if every $z_i$ with $r_{k,i}<0$ were in $\mathfrak B$, the left side would be bounded below. (P5): $\Dt\in\Ez$ (a principal submatrix of $M^\alpha$) applied to $z_K$ gives $k\in\Sigma$ with $(\Dt z_K)_k\ge0$; row $k$ of $v=M^\alpha u+q^\alpha$ and $w_k=0$ give $(\widetilde Rw_\alpha)_k\le-q^\alpha_k=-t_n+O(1)$, and $\rt_{k,i}=s_ir_{k,i+1}$. Conclude as for (P4).
+\end{proof}
+
+For $s=O$ we use Cao's test vectors $q^{(0)}=(-1,1,1,1)$ and $q^{(2)}=(1,1,-1,1)$ on $\alpha$. They satisfy the hypotheses of Lemma~\ref{lem:L4}: the sign condition is immediate, and $\LCP(q^{(j)}_\alpha,B)$ has no solution because a solution would give a solution of $\LCP(q^{(j)}(t),M)$ with $z_K=0$, contradicting Lemma~\ref{lem:toolkit}(1). (Directly: a solution needs $z_{j+1}\ge1$, and the walk of Lemma~\ref{lem:toolkit}(1) produces a contradiction at $\nxt(j)$.)
+
+\subsection{Configuration \texorpdfstring{$O$}{O}}
+\begin{proposition}[computer-verified]\label{prop:O}
+Let $s=O$. There are exactly $205$ admissible row types. Exactly $7290$ of the $1{,}456{,}935$ multisets of three admissible row types are admissible, and for each of these $7290$ multisets, with $C$ and $R$ given the corresponding sign patterns, no branch satisfies \textup{(P1)--(P5)} for $q_\alpha=q^{(0)}$, and no branch satisfies \textup{(P1)--(P5)} for $q_\alpha=q^{(2)}$.
+\end{proposition}
+
+This was checked by three programs (Appendix~\ref{app:O}). The two primary ones also apply the test vectors $(-1,1,1,0)$ and $(1,0,-1,1)$, which satisfy the hypotheses of Lemma~\ref{lem:L4} as well; they are not needed.
+
+\begin{corollary}\label{cor:O}
+No frame of size $4$ and order $7$ has $s=O$.
+\end{corollary}
+
+\begin{proof}
+By Lemma~\ref{lem:multiset}, the multiset of row types of such a frame is admissible, and by Lemma~\ref{lem:L4} some branch satisfies (P1)--(P5) for $q^{(0)}$. This contradicts Proposition~\ref{prop:O}.
+\end{proof}
+
+
+\subsection{Configuration \texorpdfstring{$F$}{F}: the survivors}
+From now on $s=F$. For $k\in K$ we say that $k$ is of kind \emph{Z} if $c_k=0$, of kind \emph{W} if $r_k=0\ne c_k$, and of kind \emph{X} if $r_k\ne0\ne c_k$.
+
+\begin{proposition}[computer-verified]\label{prop:Fsurv}
+Let $s=F$. There are exactly $205$ admissible row types, and exactly $2510$ of the $1{,}456{,}935$ multisets of three of them are admissible. Each of the $2510$ multisets contains at least one row of kind Z; the kinds are W, Z, Z in $626$ multisets, W, W, Z in $1200$ and W, X, Z in $684$.
+\end{proposition}
+
+The count $2510$ was obtained by three programs, two of which also apply Lemma~\ref{lem:L4}, with $34$ test vectors; for $s=F$ this excludes nothing further (Appendix~\ref{app:F}). We now show that the $2510$ multisets fall into two forms:
+\begin{enumerate}[label=\textup{(\Alph*)}]
+\item a row $W$ of kind W whose column $c_W$ has four nonzero entries of one sign, and two rows of kind Z;
+\item a row $Z$ of kind Z and two rows $k$ with $c_k\ne0$, such that both pairs $(k,Z)$ are settled (Definition~\ref{def:settled}).
+\end{enumerate}
+Form (B) is excluded by Theorem~\ref{thm:Zp} with $K_Z=\{Z\}$. Form (A) needs one more argument, which occupies the rest of this subsection. Two consequences of Section~\ref{sec:toolkit} are used repeatedly.
+
+\begin{lemma}\label{lem:T1}
+In a frame of size $4$ with $s=F$: if $c_k$ has four nonzero entries, then $r_k=0$.
+\end{lemma}
+
+\begin{proof}
+Lemma~\ref{lem:W} with $|T_k|=4$.
+\end{proof}
+
+\begin{lemma}[rank-one lemma]\label{lem:T2}
+Let $M$ be a frame of size $4$ with $s=F$, and let $M'$ be a PPT of $M$ whose $\alpha$-block is $B-cx^T$, where $c\in\R^4$ has four nonzero entries of one sign. Then $x=0$.
+\end{lemma}
+
+\begin{proof}
+The diagonal entries $-c_lx_l$ of $B-cx^T$ are $1\times1$ principal minors of $M'$, so $c_lx_l\le0$ for all $l$ by \ref{F1}. By the matrix determinant lemma, $\det(B-cx^T)=\det B\,(1-x^TB^{-1}c)=-(1-\sum_lx_{l+1}c_l)$, using $(B^{-1})_{l+1,l}=1$. Since $c$ has one sign, $x_{l+1}c_l$ has the sign of $x_{l+1}c_{l+1}\le0$; so $\det(B-cx^T)\le-1<0$. By Corollary~\ref{cor:rigid}, $B-cx^T$ is supported on a Hamiltonian cycle, so its diagonal vanishes: $c_lx_l=0$, hence $x_l=0$, for all $l$.
+\end{proof}
+
+In the dual frame, Lemma~\ref{lem:T2} applies to PPTs of $M^\alpha$ whose $\alpha$-block is $B^{-1}-\tilde c\tilde x^T$ with $\tilde c$ full and of one sign: after the relabelling $j\mapsto-j$ this block is the all-positive cycle minus a rank-one matrix of the same kind.
+
+\begin{proposition}\label{prop:shapeA}
+No frame of size $4$ and order $7$ with $s=F$ has row types of form \textup{(A)}.
+\end{proposition}
+
+\begin{proof}
+Write $K=\{W,1,2\}$ with $r_W=0$, $c:=c_W$ full of one sign and $c_1=c_2=0$, and
+\[
+D=\begin{pmatrix}a&p_1&p_2\\u_1&e_1&f_{12}\\u_2&f_{21}&e_2\end{pmatrix}\qquad\text{(rows and columns in the order $W,1,2$).}
+\]
+Two minor identities hold throughout. For $k\in\{1,2\}$ and $i\in\alpha$, the $3\times3$ minor on $\{i,W,k\}$ has rows $(0,c_i,0)$, $(0,a,p_k)$, $(r_{k,i},u_k,e_k)$, so
+\begin{equation}\label{eq:iWk}
+\det M_{\{i,W,k\}}=c_i\,p_k\,r_{k,i}\ge0,
+\end{equation}
+and the $2\times2$ minor on $\{W,k\}$ gives $ae_k-p_ku_k\ge0$.
+
+\step{Reduction to $c>0$.} If $c<0$, pass to the dual frame: by Lemma~\ref{lem:stable}(a) its column for $W$ is $c'_{j}=-c_{-j-1}>0$, its row for $W$ is $r'_{W}=0$, and its columns for $1,2$ vanish. So it has form (A) with $c'>0$. Assume from now on $c>0$; then \eqref{eq:iWk} gives $p_kr_k\ge0$ entrywise.
+
+\step{Some $p_k<0$.} Row $W$ of $M$ off the diagonal is $(0,0,0,0,p_1,p_2)$. If $p_1,p_2\ge0$, Lemma~\ref{lem:blockdel}(a) with $S=\{W\}$ gives a contradiction, since $M_{-W}$ contains $B$. By symmetry let $p_1<0$; then $r_1\le0$.
+
+\step{Case $a>0$.} The PPT on $\{W\}$ is valid; its $\alpha$-block is $B-c\,r_W/a=B$, so $M^{\{W\}}$ is a frame. By \eqref{eq:ppt}, its columns of $C$ for $1,2$ are $-c\,p_k/a$, its rows of $R$ for $1,2$ are $r_k-u_kr_W/a=r_k$, and its row $W$ off the diagonal is $(0,0,0,0,-p_1/a,-p_2/a)$. If $p_2\le0$, this row is nonnegative, and Lemma~\ref{lem:blockdel}(a) in $M^{\{W\}}$ gives a contradiction. If $p_2>0$, both columns $-cp_1/a$ and $-cp_2/a$ are full, so Lemma~\ref{lem:T1} in $M^{\{W\}}$ gives $r_1=r_2=0$. Then $R=0$ and chain-peeling (Lemma~\ref{lem:toolkit}(3)) fails.
+
+\step{Case $a=0$: Lemma Z.} \emph{If $p_k<0$, then $r_k=0$.} The $2\times2$ minor gives $-p_ku_k\ge0$, so $u_k\ge0$.
+If $u_k>0$, the PPT on $\{W,k\}$ is valid ($\det D_{\{W,k\}}=-p_ku_k>0$). As $C_{\alpha,\{W,k\}}=(c,0)$ and $R_{\{W,k\},\alpha}$ has rows $0$ and $r_k$, its $\alpha$-block is $B-c\,(D_{\{W,k\}}^{-1})_{Wk}\,r_k^T=B-c\,(r_k/u_k)^T$. Lemma~\ref{lem:T2} gives $r_k=0$.
+If $u_k=0$ and $r_k\ne0$, then $r_k\le0$. By Lemma~\ref{lem:frameformulas}, $\Dt=D-RB^{-1}C$ has $\dt_{WW}=0$, $\dt_{Wk}=p_k$, $\dt_{kk}=e_k$ (as $r_W=0$ and $c_k=0$), and
+\[
+\dt_{kW}=u_k-\sum_ir_{k,i+1}c_i=:\delta_k>0 .
+\]
+So $\det\Dt_{\{W,k\}}=-p_k\delta_k>0$ and the PPT of $M^\alpha$ on $\{W,k\}$ is valid. Its $\alpha$-block is $B^{-1}-\tilde c_W(\Dt_{\{W,k\}}^{-1})_{Wk}\tilde r_k^T$, where $\tilde c_W=-(c_{i-1})_i$ is full of one sign, $\tilde r_k=(r_{k,i+1})_i\ne0$, and $(\Dt^{-1}_{\{W,k\}})_{Wk}=-p_k/\det\ne0$. This contradicts Lemma~\ref{lem:T2} in the dual frame.
+
+\step{Case $a=0$: conclusion.}
+\begin{enumerate}[label=(\arabic*)]
+\item Lemma Z gives $r_1=0$. Chain-peeling for $F$ needs, for each $j$, a row with $r_{k,j}<0$; as $r_W=r_1=0$, $r_2<0$ entrywise. Then $p_2r_2\ge0$ gives $p_2\le0$, and Lemma Z excludes $p_2<0$; so $p_2=0$.
+\item Rows $W$ and $1$ of $M$ vanish on $\alpha$, and their entries in column $2$ are $p_2=0$ and $f_{12}$. If $f_{12}\ge0$, Lemma~\ref{lem:blockdel}(a) with $S=\{W,1\}$ gives a contradiction ($M_{\alpha\cup\{2\}}$ contains $B$). So $f_{12}<0$.
+\item Suppose $e_1>0$. The PPT on $\{1\}$ is valid with $\alpha$-block $B$ (as $c_1=0$). By \eqref{eq:ppt}, $M^{\{1\}}$ has column $c$ for $W$ and zero columns for $1$ and $2$ (as $c_1=0$), rows $r_W=0$, $-r_1/e_1=0$ and $r_2-f_{21}r_1/e_1=r_2$, and
+\[
+d'_{WW}=-p_1u_1/e_1\ge0,\qquad d'_{W2}=-p_1f_{12}/e_1<0 .
+\]
+So $M^{\{1\}}$ is again a frame of form (A) with $c>0$, in which the index $2$ has $d'_{W2}<0$ and $r'_2=r_2\ne0$. If $d'_{WW}>0$, the case $a>0$ (applied to $M^{\{1\}}$) gives a contradiction; if $d'_{WW}=0$, Lemma Z in $M^{\{1\}}$ gives $r_2=0$, a contradiction. Hence $e_1=0$.
+\item The $2\times2$ minor on $\{1,2\}$ gives $-f_{12}f_{21}\ge0$, so $f_{21}\ge0$. If $f_{21}>0$, the PPT on $\{1,2\}$ is valid ($\det=-f_{12}f_{21}>0$) with $\alpha$-block $B$ (as $c_1=c_2=0$); its column for $W$ is $c$, and its row of $R$ for $W$ is $r_W-D_{W,\{1,2\}}D_{\{1,2\}}^{-1}R_{\{1,2\},\alpha}=-p_1(D^{-1}_{\{1,2\}})_{12}\,r_2=-(p_1/f_{21})\,r_2\ne0$. This contradicts Lemma~\ref{lem:T1}. So $f_{21}=0$.
+\item Now $D=\begin{pmatrix}0&p_1&0\\u_1&0&f_{12}\\u_2&0&e_2\end{pmatrix}$, $\det D=-p_1(u_1e_2-f_{12}u_2)\ge0$, and the cofactor of the entry $(2,W)$ is $p_1f_{12}$. If $\det D\ne0$, the PPT on $K$ is valid with $\alpha$-block $B-c\,(D^{-1})_{W2}\,r_2^T$ (only column $W$ of $C$ and row $2$ of $R$ are nonzero), and $(D^{-1})_{W2}=p_1f_{12}/\det D\ne0$; Lemma~\ref{lem:T2} gives $r_2=0$, a contradiction. So $\det D=0$. In $M^\alpha$, $\Dt=D-RB^{-1}C$ differs from $D$ only in the entry $(2,W)$, which becomes $u_2+\sigma$ with $\sigma=-\sum_ir_{2,i+1}c_i>0$. Hence $\det\Dt=\det D+\sigma p_1f_{12}=\sigma p_1f_{12}>0$, the PPT of $M^\alpha$ on $K$ is valid, and its $\alpha$-block is $B^{-1}-\tilde c_W\,(\Dt^{-1})_{W2}\,\tilde r_2^T$ with $(\Dt^{-1})_{W2}=p_1f_{12}/\det\Dt=1/\sigma\ne0$ and $\tilde r_2\ne0$. This contradicts Lemma~\ref{lem:T2} in the dual frame.\qedhere
+\end{enumerate}
+\end{proof}
+
+The algebraic identities used in this proof were also checked symbolically (Appendix~\ref{app:F}).
+
+\begin{proposition}[computer-verified]\label{prop:cover}
+Every one of the $2510$ admissible multisets of Proposition~\ref{prop:Fsurv} has form \textup{(A)} or form \textup{(B)}: the $626$ of kinds W, Z, Z have form \textup{(A)}, and the other $1884$ have form \textup{(B)}.
+\end{proposition}
+
+This was checked by two separately written programs on the survivor list of \code{ref\_enum.py}, which coincides with that of \code{verify\_O.py}, and by a third, earlier checker on the list of \code{verify\_O.py} (Appendix~\ref{app:F}).
+
+\begin{corollary}\label{cor:F}
+No frame of size $4$ and order $7$ has $s=F$.
+\end{corollary}
+
+\begin{proof}
+By Lemma~\ref{lem:multiset} the multiset of row types is one of the $2510$, so by Proposition~\ref{prop:cover} it has form (A) or (B). Form (A) is impossible by Proposition~\ref{prop:shapeA}. In form (B), $K_Z=\{Z\}$ and both pairs $(k,Z)$ are settled, so Theorem~\ref{thm:Zp} (with \textup{(H$_{<7}$)}) gives a contradiction.
+\end{proof}
+
+\subsection{Proof of the Main Theorem}
+For $n\le6$ use Theorem~\ref{thm:caobound}. Let $A\in\Ezf\cap\Qz$ have order $7$ and suppose $A\notin\Pz$. By the setting above, some PPT of $A$, after permutation and row scaling, is a frame of size $4$ with $s=O$ or $s=F$. Corollaries~\ref{cor:O} and~\ref{cor:F} exclude both. \qed
+
+\begin{remark}
+Two special cases of form (B) have short direct proofs that do not need the classification: Corollary~\ref{cor:ZpF} covers every multiset in which the row of kind Z has $r_Z<0$ entrywise (all $1200$ of kinds W, W, Z and $396$ of the $684$ of kinds W, X, Z), and the remaining $288$ have, after rotation, $r_Z=(-,-,-,\theta)$ with $\theta\ge0$, where Lemmas~\ref{lem:GP} and~\ref{lem:DIAG} apply as in Definition~\ref{def:settled}.
+\end{remark}
+
+% ==================================================================
+\section{Beyond order seven}\label{sec:beyond}
+
+By the Main Theorem, \textup{(H$_{<8}$)} holds, so Lemma~\ref{lem:blockdel}, Theorem~\ref{thm:Zp} and Corollary~\ref{cor:ZpF} hold unconditionally for frames of order $8$. By Theorem~\ref{thm:caobound}, a counterexample of order $8$ has a frame of size $m=4$ with $p=4$, or of size $m=5$ with $p=3$. In the first case $s\in\{O,F\}$ as before. In the second, $k_+\in\{2,4\}$ with no two adjacent positive arcs when $k_+=2$ (Theorem~\ref{thm:adjacent}), which up to rotation leaves $s=(-,+,+,+,+)$ and $s=(+,-,+,-,-)$. I have not settled either case.
+
+The $n=7$ argument has two stages: a sign-level stage, which reduces to a finite list of sign patterns, and a deletion stage, which removes extra indices. For $m=4$ and $p=4$ the following shows that the second stage cannot be carried over at the level of signs. Say that a row type $(\rho,\kappa)$ is of kind $\mathrm X^-$ if $\rho$ has a negative entry and $\kappa\ne0$. If every row of a frame is of kind $\mathrm X^-$, then Lemma~\ref{lem:blockdel} applies to no nonempty $S\subseteq K$, whatever $D$ is: $M_{S,S^c}$ contains the row $r_k$ of some $k\in S$, which has a negative entry, and $M_{S^c,S}$ contains the column $c_k\ne0$.
+
+\begin{proposition}[computer-verified]\label{prop:allX}
+Let $m=4$ and $p=4$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item For $s=O$, exactly one multiset of four admissible row types of kind $\mathrm X^-$ satisfies \ref{R4}--\ref{R6} in $M$ and in the dual frame and passes the test of Lemma~\ref{lem:L4} for the test vectors used in Proposition~\ref{prop:O}. It consists of four distinct types:
+\[
+\begin{gathered}
+\bigl((+,-,0,0),(-,0,0,0)\bigr),\quad \bigl((0,0,+,-),(0,0,-,0)\bigr),\\ \bigl((0,0,-,0),(0,+,0,0)\bigr),\quad \bigl((-,0,0,0),(0,0,0,+)\bigr),
+\end{gathered}
+\]
+written as $(\sgn r_k,\sgn c_k)$ with entries indexed by $0,1,2,3$.
+\item For $s=F$, exactly $32$ such multisets exist \textup{(}with $34$ test vectors\textup{)}. Each consists of four distinct types $k_0,\dots,k_3$ with $\sgn c_{k_j}=\gamma e_{j-1}$ for a fixed sign $\gamma$, and $\sgn r_{k_j}=-e_j$, or $-e_j+e_{j-1}$ if $\gamma<0$, or $-e_j+e_{j+1}$ if $\gamma>0$.
+\end{enumerate}
+\end{proposition}
+
+For $s=F$ the dual frame maps kind $\mathrm X^-$ to kind $\mathrm X^-$ ($c'_{j}=-c_{-j-1}$, $r'_j=r_{1-j}$), so for the $32$ patterns of (b) Lemma~\ref{lem:blockdel} applies neither in $M$ nor in $M^\alpha$. These are statements about sign patterns only: I do not know whether any of these patterns is realised by a frame, and the proof at $n=8$ must use information about $D$ that the sign level does not see. However natural it may be to hope that the method of Section~\ref{sec:n7} extends one extra row at a time, that hope has to go through the matrix $D$.
+
+% ==================================================================
+\section{Formal verification}\label{sec:lean}
+
+The Main Theorem is formally verified in the proof assistant Lean~4 (version 4.37.0-rc2) with the Mathlib library. The formal statement, \code{Stone.stone\_conjecture\_le\_seven}, asserts that $\mathtt{E0f}\,A\wedge\mathtt{Q0}\,A\Rightarrow\mathtt{P0}\,A$ for every \code{A : Matrix $\iota$ $\iota$ $\mathbb R$} with \code{Fintype.card $\iota$ $\le$ 7}, that is, for real matrices indexed by any finite type with at most seven elements; a version for \code{Matrix (Fin n) (Fin n) $\mathbb R$} with $n\le7$ follows. The definitions are the standard ones of Section~\ref{sec:intro}: $\Ez$ and $\Qz$ as stated there, $\Pz$ through all principal minors, and $\Ezf$ through principal pivot transforms defined by the exchange $w=Az\iff w'=A'z'$, which the formalization shows is equivalent to quantifying over the nonsingular principal submatrices. These definitions, and the graph-exchange treatment of pivots, are adapted from A.~Shahab's formalization of the case $n=5$ \cite{Sha26}.
+
+The formal proof is about $4600$ lines and follows the structure of this paper: the pivot calculus of Section~\ref{sec:prelim}, the cycle lemma and canonical frames of Section~\ref{sec:frames}, the toolkit of Section~\ref{sec:toolkit}, and the deletion lemmas of Section~\ref{sec:deletion}, followed by soundness proofs for a single sign-level checker that implements the rules of Section~\ref{subsec:sign} for a frame of size $m$ with $p$ extra indices. The proof runs by induction on the order: for $n\le7$ only $(m,p)\in\{(4,2),(5,2),(4,3)\}$ remain, and each is closed by the checker together with deletion under the induction hypothesis. In two places the formal proof takes a different route from the text. It closes the codimension-two cases $(4,2)$ and $(5,2)$ with the checker and deletion, so it does not need the hand proof of Section~\ref{sec:codim2}; and it excludes the family of Proposition~\ref{prop:shapeA} by settled pairs and two short additional arguments, so it does not need the rank-one lemma. Neither change affects the statements proved here.
+
+The trusted base consists of Lean's kernel, the three standard axioms of Mathlib (propositional extensionality, choice and quotient soundness), and three finite computations, one for each pair $(m,p)$ above, evaluated with \code{native\_decide}, which relies on Lean's compiler; they were also evaluated with Lean's interpreter, with the same result. No step uses \code{sorry} or any further axiom. An independent audit compared the formal definitions and statement with the standard ones and checked them on examples. The Lean source is available at \url{https://github.com/MaxwellKoegler/stone-conjecture-order-7}, together with the build instructions.
+
+% ==================================================================
+\section{Concluding remarks}\label{sec:conclusion}
+
+The proof of the Main Theorem has three layers. The first, Cao's frame theory, works in every order and reduces a counterexample to a signed cycle with a small number of extra indices; I re-proved it here, and its one external input, the block-form theorem of \cite{MP95}, turned out not to be needed. The second layer is a finite sign-level computation, which disposes of configuration $O$ outright. The third is a pair of short matrix arguments for configuration $F$, the rank-one lemma and the deletion theorem, which use the entries of $D$ and not only signs. Simply put, at order $7$ the extra indices are too few to support the cycle; the rank-one lemma and the deletion theorem are the two ways in which this shortage shows up for $F$.
+
+The natural next case is $n=8$. Theorem~\ref{thm:Zp} applies there without change, but Proposition~\ref{prop:allX} shows that for some sign patterns no deletion is possible in $M$ (or, for $F$, in $M^\alpha$) at the level of signs, so an argument for $p=4$ will have to use $\Qz$ at the level of $D$, for example through test vectors that are not of Cao's single-negative form, or through pivots on subsets of $K$. The case $m=5$, $p=3$ has not been examined beyond the reduction to two sign vectors.
+
+I'd also flag what a reader should check most carefully. The finite statements, Propositions~\ref{prop:O}, \ref{prop:Fsurv}, \ref{prop:cover} and~\ref{prop:allX}, are only as reliable as the programs that verify them; each was checked by programs written independently of each other, in exact integer arithmetic, but the programs share the definitions in Section~\ref{subsec:sign}, and a misreading there would affect all of them. The hand proofs in Sections~\ref{sec:prelim}--\ref{sec:n7} have not yet been read by an independent expert; the Lean formalization of Section~\ref{sec:lean} checks the Main Theorem itself, with the trusted base described there.
+
+\section*{Acknowledgements}
+I used an AI system (Claude, by Anthropic) in developing and checking this proof. The computer-assisted steps were verified by independently written programs, and the Main Theorem is formally verified in Lean, but the paper has not yet been read by an independent human expert, and I take full responsibility for its content. I thank Sen Cao, whose framework this work builds on directly, and Asad Shahab, whose Lean formalization of the case $n=5$ provided the definitions used in Section~\ref{sec:lean}.
+
+% ==================================================================
+\appendix
+\section{Computational checks}\label{app:checks}
+
+All programs are in the ancillary files, in Python~3 with SymPy (tested with Python~3.12.3 and SymPy~1.14.0). They use only integer arithmetic on sign vectors in $\{-1,0,1\}$ and, for the algebraic identities, exact symbolic arithmetic in SymPy; there is no floating point. Every program locates its data files relative to its own location, so it can be run from any working directory. The commands below are run from the top folder \code{anc/}. Each run used a single core, under a $10$-minute time limit; the longest took under a minute. All runs reported here were made on 4 December 2026, and every output file cited is included next to the program that produced it.
+
+\subsection{Lemmas of Sections~\ref{sec:toolkit}--\ref{sec:deletion}}\label{app:lemmas}
+These programs check algebraic identities and finite combinatorial statements that the hand proofs already establish; they are a guard against slips, and the proofs do not depend on them.
+\begin{itemize}
+\item \code{lemmas/check\_identities.py}: on fully symbolic frames ($m\in\{4,5,6\}$, $p\in\{1,2\}$, every admissible $s$ except that only one $s$ is used for $m=6$, $p=2$), the entries $\ct,\rt$ of Lemma~\ref{lem:frameformulas}, the identity $\det(M^\alpha)_J=-\det M_{\alpha\triangle J}$ for every $J$, the arc determinant in the proof of Theorem~\ref{thm:jacobi}, and the two $3\times3$ minors of Case~1b for $m\in\{4,5\}$. Output: \code{TOTAL FAILURES 0}.
+\item \code{lemmas/check\_W.py}: the bound $|X(T)|\le\max(0,4-|T|)$ of Lemma~\ref{lem:W0} for every $T$ and $4\le m\le9$. Output: \code{ALL PASS}.
+\item \code{lemmas/check\_b6g.py}, written separately: Lemma~\ref{lem:W0} for $4\le m\le15$; Lemma~\ref{lem:W5} and statement (G) of Case~2c for $6\le m\le15$; and the identity \eqref{eq:star}, symbolically, for $m\in\{6,7\}$. Output: \code{ALL PASS}.
+\item \code{lemmas/check\_pair.py}: Lemmas~\ref{lem:GP} and~\ref{lem:DIAG} as symbolic identities, for all $16$ sign vectors $s\in\{\pm1\}^4$. Output: \code{FAILS = 0}.
+\end{itemize}
+
+\subsection{Configuration \texorpdfstring{$O$}{O} (Proposition~\ref{prop:O})}\label{app:O}
+Three programs.
+\begin{itemize}
+\item \code{n7/engine.py} with driver \code{n7/run\_triples.py}: enumerates the admissible row types (Definition~\ref{def:rowtype}) by expanding the Leibniz terms of the $5\times5$ sign matrices, enumerates all multisets of three, and applies \ref{R4}--\ref{R6} in $M$ and in the dual frame, then a two-state relaxation of the test of Lemma~\ref{lem:L4} (each $\tau_i\in\{z_i=0,\ w_i=0\}$, the other variables only nonnegative), whose exclusions imply those of Lemma~\ref{lem:L4}, for the test vectors $(-1,1,1,0)$, $(-1,1,1,1)$, $(1,0,-1,1)$, $(1,1,-1,1)$.\\
+Command: \code{python3 n7/run\_triples.py O > n7/run\_triples\_O.out}.\\
+Output: $205$ row types; exclusions peel $852360$, break $348945$, cut$^+$ $147673$, cut$^-$ $100667$, LCP $7290$; \code{SURVIVORS 0}.
+\item \code{n7/verify\_O.py}: written independently of \code{engine.py}. It reads signs from monomials, constructs the dual frame by tracing the cycle of $B^{-1}$, and decides whether $\LCP(q_\alpha,B)$ is solvable by a search over $z\in\{0,1,2\}^4$, complete here because each $z_{i+1}$ is either forced to $-s_iq_i$ or constrained by a single inequality, from which it derives its own list of test vectors (the same four). It applies the same two-state relaxation as \code{engine.py}.\\
+Command: \code{python3 n7/verify\_O.py O > n7/verify\_O\_O.out}.\\
+Output: $205$ row types, $1{,}456{,}935$ multisets checked, $0$ survivors.
+\item \code{n7/ref\_enum.py} and \code{n7/lcp\_O.py}: a third implementation, written from the statements of Section~\ref{subsec:sign}. \code{ref\_enum.py} applies a sound variant of \ref{R1}--\ref{R3} (the forced sign of each minor separately, plus the polynomial form of the minors of $M^\alpha$) and \ref{R4}--\ref{R6} and writes the $7290$ admissible multisets to \code{n7/surv\_O.txt}; \code{lcp\_O.py} applies Lemma~\ref{lem:L4}, exactly as stated, with $q^{(0)}$ and with $q^{(2)}$ separately.\\
+Commands: \code{python3 n7/ref\_enum.py O > n7/ref\_enum\_O.out}, then\\ \code{python3 n7/lcp\_O.py > n7/lcp\_O.out}.\\
+Output: \code{SURV 7290}; then all $7290$ excluded by $q^{(0)}$ and all $7290$ by $q^{(2)}$; the program ends with \code{alive 0}.
+\end{itemize}
+The program \code{n7/lcp\_cases\_O.py} (output \code{n7/lcp\_cases\_O.out}) records, for each of the $7290$ multisets, which of the four test vectors exclude it in the engine; every one is excluded by both $q^{(0)}$ and $q^{(2)}$. The engine's own solvability test for $\LCP(q_\alpha,B)$ can miss solutions with a free coordinate; this does not affect Proposition~\ref{prop:O}, because the vectors $q^{(0)}$ and $q^{(2)}$ are proved admissible by hand (Section~\ref{subsec:sign}) and \code{verify\_O.py} uses a complete search. Only \code{lcp\_O.py} implements Lemma~\ref{lem:L4} literally (three branch states); a three-state branch satisfying (P1)--(P5) yields a surviving two-state branch, so the exclusions of \code{engine.py} and \code{verify\_O.py} are also valid. The $34$ test vectors for $F$ come from the engine's solver; they exclude nothing, \code{verify\_O.py} derives the same $34$, and a search over $\{0,\dots,3\}^4$ gives the same list.
+
+\subsection{Configuration \texorpdfstring{$F$}{F} (Propositions~\ref{prop:Fsurv}, \ref{prop:cover} and~\ref{prop:shapeA})}\label{app:F}
+\begin{itemize}
+\item The same three enumerations with argument \code{F} (outputs \code{n7/run\_triples\_F.out}, \code{n7/verify\_O\_F.out}, \code{n7/ref\_enum\_F.out}) each find $205$ row types and $2510$ admissible multisets. The first two also apply Lemma~\ref{lem:L4} with the $34$ test vectors listed in their outputs, which exclude nothing; the third does not. The survivor lists of \code{verify\_O.py} and \code{ref\_enum.py} (\code{n7/surv\_F.txt}) are the same set (first line of \code{n7/routes.out}).
+\item \code{n7/routes.py} (output \code{n7/routes.out}) classifies the survivors of \code{ref\_enum.py} by kind and tests forms (A) and (B), with Definition~\ref{def:settled} implemented literally: W, Z, Z $626$, all of form (A); W, W, Z $1200$ and W, X, Z $684$, all of form (B); uncovered $0$. \code{n7/cover\_strict.py} (output \code{n7/cover\_strict.out}) is a second, separately written check of Proposition~\ref{prop:cover} from the same list: $626$ of form (A), $1884$ of form (B), uncovered $0$. \code{n7/certify\_F.py} (output \code{n7/certify\_F.out}) is an earlier checker run on the list of \code{verify\_O.py}; for rows of kind W it also accepts a chain-breaking criterion that is not used in this paper, and it finds the same split $626+1884$ with nothing uncovered.
+\item \code{n7/check\_a.py} (output \code{n7/check\_a.out}, \code{ALL PASS}): the kind counts $626/1200/684$; that every multiset of kinds W, Z, Z has $c_W=\pm(1,1,1,1)$; and every algebraic identity used in the proof of Proposition~\ref{prop:shapeA}: \eqref{eq:iWk}, the PPTs on $\{W\}$, $\{W,k\}$, $\{1\}$, $\{1,2\}$ and $K$, the determinant lemma in Lemma~\ref{lem:T2}, the entries of $\Dt$, the cofactors in step (5), and $\det\Dt=\sigma p_1f_{12}$.
+\item \code{n7/check\_diag.py} and \code{n7/check\_Z.py} (\code{ALL PASS}) check the formulas in the proofs of Lemmas~\ref{lem:DIAG} and~\ref{lem:GP} symbolically, and \code{n7/diag\_indep.py} (output \code{n7/diag\_indep.out}) is an independent symbolic check of the diagonal entry in Lemma~\ref{lem:DIAG} for every $j$ and both hypotheses.
+\end{itemize}
+Dependencies: \code{verify\_O.py F} must be run before \code{certify\_F.py}, \code{check\_a.py} and \code{routes.py}, and \code{ref\_enum.py} before \code{lcp\_O.py}, \code{routes.py} and \code{cover\_strict.py}.
+
+\subsection{Order eight (Proposition~\ref{prop:allX})}\label{app:n8}
+\begin{itemize}
+\item \code{n8/allX.py O} and \code{n8/allX.py F} (outputs \code{n8/allX\_O.out}, \code{n8/allX\_F.out}) enumerate all multisets of four row types of kind $\mathrm X^-$ and apply the filters of \code{engine.py} (with the two-state relaxation of Lemma~\ref{lem:L4}; the survivors also survive the three-state test), for $p=4$: $1$ for $O$ and $32$ for $F$, as listed in the outputs.
+\item \code{n8/min\_Xneg.py O 4} and \code{n8/min\_Xneg.py F 4} use separately written filters, in \code{n8/full\_class.py}, and search for minimal surviving sets of distinct $\mathrm X^-$ types of sizes $1$ to $4$: none of size at most $3$; of size $4$, the same $1$ for $O$ and the same $32$ for $F$. Their outputs are \code{n8/min\_Xneg\_O.out} and \code{n8/min\_Xneg\_F.out}. They read the row types from \code{n8/types.txt}, which is produced by\\ \code{python3 n8/list\_types.py > n8/types.txt}.
+\end{itemize}
+
+\subsection{What the programs do not check}
+The programs check the finite sign-level statements and the algebraic identities. They do not check the reductions that make those statements sufficient: Lemmas~\ref{lem:rowtype}, \ref{lem:multiset} and~\ref{lem:L4}, the deletion lemmas, and all of Sections~\ref{sec:prelim}--\ref{sec:codim2}. These are proved by hand above. Proposition~\ref{prop:allX} is a negative statement and is not used in any proof.
+
+% ==================================================================
+\begin{thebibliography}{99}
+
+\bibitem{BM97}
+A.~K.~Biswas and G.~S.~R.~Murthy,
+\emph{A chain condition for $Q_0$-matrices},
+in \emph{Game Theoretical Applications to Economics and Operations Research} (T.~Parthasarathy et al., eds.),
+Kluwer, Dordrecht, 1997, pp.~149--152.
+
+\bibitem{Cao}
+S.~Cao,
+\emph{On Stone's conjecture for fully semimonotone $Q_0$-matrices: signed Hamiltonian cycles, support restrictions, and the bound $m(A)\le n-3$},
+preprint, arXiv:2611.38511v1, 2026.
+
+\bibitem{CD26}
+B.~P.~Chauhan and D.~Dubey,
+\emph{On semimonotone matrices of exact order two},
+Linear Multilinear Algebra (2026), doi:10.1080/03081087.2026.2636706; arXiv:2603.00639.
+
+\bibitem{CPS}
+R.~W.~Cottle, J.-S.~Pang, and R.~E.~Stone,
+\emph{The Linear Complementarity Problem},
+Classics in Applied Mathematics~60, SIAM, Philadelphia, 2009.
+
+\bibitem{CS83}
+R.~W.~Cottle and R.~E.~Stone,
+\emph{On the uniqueness of solutions to linear complementarity problems},
+Math.\ Program.\ \textbf{27} (1983), 191--213.
+
+\bibitem{Gho26}
+S.~Ghosh,
+\emph{Sign propagation of principal minors in fully semimonotone matrices and Stone's conjecture},
+preprint, arXiv:2608.22829v3, 2026.
+
+\bibitem{KG23}
+K.~Sunil and R.~Gomatam,
+\emph{On semimonotone $Z$-matrices},
+in \emph{Advances in Mathematical Modelling, Applied Analysis and Computation},
+Lecture Notes in Networks and Systems~666, Springer, 2023, pp.~110--120, doi:10.1007/978-3-031-29959-9\_7.
+
+\bibitem{MND01}
+S.~R.~Mohan, S.~K.~Neogy, and A.~K.~Das,
+\emph{On the classes of fully copositive and fully semimonotone matrices},
+Linear Algebra Appl.\ \textbf{323} (2001), 87--97.
+
+\bibitem{MP95}
+G.~S.~R.~Murthy and T.~Parthasarathy,
+\emph{Some properties of fully semimonotone, $Q_0$-matrices},
+SIAM J.\ Matrix Anal.\ Appl.\ \textbf{16} (1995), no.~4, 1268--1286.
+
+\bibitem{MP98}
+G.~S.~R.~Murthy and T.~Parthasarathy,
+\emph{Fully copositive matrices},
+Math.\ Program.\ \textbf{82} (1998), 401--411.
+
+\bibitem{MPS13}
+G.~S.~R.~Murthy, T.~Parthasarathy, and R.~Sridhar,
+\emph{On fully semimonotone matrices},
+Int.\ Game Theory Rev.\ \textbf{15} (2013), no.~4, 1340036.
+
+\bibitem{ND05}
+S.~K.~Neogy and A.~K.~Das,
+\emph{Principal pivot transforms of some classes of matrices},
+Linear Algebra Appl.\ \textbf{400} (2005), 243--252.
+
+\bibitem{Sto81}
+R.~E.~Stone,
+\emph{Geometric Aspects of the Linear Complementarity Problem},
+Ph.D.\ thesis, Stanford University, 1981.
+
+\bibitem{Sha26}
+A.~Shahab, \emph{Stone's conjecture for real matrices of order five} (Lean formalization), \url{https://github.com/Asad-Shahab/math-results}, folder \texttt{stone-5x5}, 2026.
+
+\bibitem{Tsa00}
+M.~J.~Tsatsomeros,
+\emph{Principal pivot transforms: properties and applications},
+Linear Algebra Appl.\ \textbf{307} (2000), 151--165.
+
+\bibitem{Tuc63}
+A.~W.~Tucker,
+\emph{Principal pivot transforms of square matrices},
+SIAM Rev.\ \textbf{5} (1963), 305.
+
+\end{thebibliography}
+
+\end{document}

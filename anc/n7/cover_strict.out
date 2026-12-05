@@ -1,0 +1,3 @@
+patterns 2510
+(formA, formB) counts {(True, False): 626, (False, True): 1884}
+uncovered 0

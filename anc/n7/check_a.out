@@ -1,0 +1,29 @@
+PASS 2510 survivors
+PASS shape counts 626/1200/684
+PASS every WZZ has c_W = +-(1,1,1,1)
+PASS every WWZ has Z row r=(-,-,-,-)
+PASS minor {i,W,k} = c_i p_k r_{k,i}
+PASS M^W alpha block = B
+PASS M^W C-col k1 = -c p1/a
+PASS M^W R rows unchanged, row W off-diag
+PASS det(B - c x^T) = -(1 - x^T B^{-1} c)
+PASS B^{-1} c = (c3,c0,c1,c2)
+PASS Lemma Z: M^{W,1} alpha = B - c r1^T/u1
+PASS d~_{kW} = u - sum_i r_{k,i+1} c_i
+PASS d~_WW=a, d~_Wk=p_k (r_W=0)
+PASS c~_{i+1,W} = -c_i, r~_{k,i} = r_{k,i+1}
+PASS u_k=0: alpha block = B^{-1} - c~ r~_k^T / delta
+PASS step3: alpha=B, c_W kept, r_W=0, r2 kept
+PASS step3: d'_WW=-p1 u1/e1, d'_W2=-p1 f12/e1
+PASS step4: r_W new = lam*r2 with lam = -p1/f21 (nonzero)
+PASS step4: alpha=B, C-col W = c
+PASS step5: det D = -p1(u1 e2 - f12 u2)
+PASS step5: adj(D)_{W,2} = p1 f12
+PASS step5: M^K alpha = B - c (D^-1)_{W2} r2^T
+PASS step5: D~ = D except (2,W) = u2+sigma
+PASS step5: det D~ = p1 f12 sigma when u1 e2 = f12 u2
+PASS step5: adj(D~)_{W2} = p1 f12
+PASS Lemma K: minor {i,W,Z} = c_i d_WZ r_Zi
+PASS Lemma K: d~_WW,d~_WZ,d~_ZZ unchanged; d~_ZW = d_ZW - sum r_{Z,i} c_{i-1}
+PASS Lemma K: alpha diag_l = (-d_WZ/det) c_{l-1} r_{Z,l+1}
+ALL PASS

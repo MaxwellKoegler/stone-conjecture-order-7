@@ -1,0 +1,9 @@
+PASS r_k=0, general d_ZZ j=0 det True diag True
+PASS r_k=0, general d_ZZ j=1 det True diag True
+PASS r_k=0, general d_ZZ j=2 det True diag True
+PASS r_k=0, general d_ZZ j=3 det True diag True
+PASS general r_k, d_ZZ=0 j=0 det True diag True
+PASS general r_k, d_ZZ=0 j=1 det True diag True
+PASS general r_k, d_ZZ=0 j=2 det True diag True
+PASS general r_k, d_ZZ=0 j=3 det True diag True
+ALL PASS

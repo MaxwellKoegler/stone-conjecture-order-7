@@ -1,0 +1,7 @@
+Lean formalization of Stone's conjecture for matrices of order at most 7.
+Copyright (c) 2026 Maxwell Koegler. Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Portions of Stone7/Defs.lean and Stone7/Pivot.lean (the graph-exchange definition of principal pivot
+transforms, the pivot calculus, and the shape of the class definitions) are adapted, and generalised from
+Fin 5 to arbitrary finite index types, from Asad Shahab's Lean formalization of the order-five case,
+https://github.com/Asad-Shahab/math-results (folder stone-5x5), licensed under the Apache License, Version 2.0.

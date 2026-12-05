@@ -1,0 +1,11 @@
+PASS P: alpha block B
+PASS P: c_k unchanged, r'_k = r_k - d_kZ r_Z/d_ZZ
+PASS K': minor {i,k,Z} = c_ik d_kZ r_Zi (d_ZZ=0)
+PASS K': d~_ZZ=0, d~_kZ=d_kZ, d~_Zk=d_Zk-sum r_Zi c_{i-1,k}
+PASS K': alpha diag_l = -(c_{l-1,k} d_kZ) r_{Z,l+1}/det
+PASS R1: {l,l+1} minor = c_{l+1} x_l
+PASS R1: {l,l+2} minor = 0
+PASS R1~ (B^{-1}): {l,l+1} minor = c_l x_{l+1}
+PASS alpha of M^{k,Z} (d_ZZ=0) = B - c_k mu r_Z^T, mu=-d_kZ/det
+PASS pivot on W (r_W=0): alpha=B, r rows kept, c'_X = c_X - c_W d_WX/d_WW
+ALL PASS

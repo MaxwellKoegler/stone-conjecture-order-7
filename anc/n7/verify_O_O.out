@@ -1,0 +1,4 @@
+independent (r,c) row types: 205
+test vectors: [(-1, 1, 1, 0), (-1, 1, 1, 1), (1, 0, -1, 1), (1, 1, -1, 1)]
+dual frame signs (-1, 1, -1, 1)
+checked 1456935 survivors 0

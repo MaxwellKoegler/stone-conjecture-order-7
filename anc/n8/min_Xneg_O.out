@@ -1,0 +1,5 @@
+O size 1 new minimal survivors 0
+O size 2 new minimal survivors 0
+O size 3 new minimal survivors 0
+O size 4 new minimal survivors 1
+O MIN [((-1, 0, 0, 0), (0, 0, 0, 1)), ((0, 0, -1, 0), (0, 1, 0, 0)), ((0, 0, 1, -1), (0, 0, -1, 0)), ((1, -1, 0, 0), (-1, 0, 0, 0))]
