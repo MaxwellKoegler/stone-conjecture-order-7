@@ -1,6 +1,6 @@
 # Stone's conjecture for matrices of order seven
 
-Maxwell Koegler · DOI: to be added once posted · [PDF](Koegler_Stone_conjecture_order_7.pdf) · source: `main.tex` · Lean proof: [`lean/`](lean/)
+Maxwell Koegler · [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24854774.svg)](https://doi.org/10.5281/zenodo.24854774) · [PDF](Koegler_Stone_conjecture_order_7.pdf) · source: `main.tex` · Lean proof: [`lean/`](lean/)
 
 In 1981 R. E. Stone conjectured that every fully semimonotone Q₀-matrix is a P₀-matrix, a question from the theory of linear complementarity problems. It has been settled one order at a time: Murthy and Parthasarathy proved it for order at most 4, and last month Cao proved it for order at most 6. This paper proves it for order 7. The proof re-derives every result of Cao's that it uses, so it does not depend on his preprint, and it doesn't need the 1995 block-form theorem that his argument rests on.
 
@@ -31,4 +31,4 @@ An AI system was used in developing and checking the proof (see the paper's ackn
 
 ## Citing and license
 
-Please cite the Zenodo record (DOI to be added here once posted). The paper is licensed under CC BY 4.0, the Python code under the MIT License, and the Lean code under the Apache License 2.0; see `LICENSE` and `lean/NOTICE`.
+Please cite the Zenodo record: Maxwell Koegler, *Stone's conjecture for fully semimonotone Q0-matrices of order seven*, preprint (2026), [doi:10.5281/zenodo.24854774](https://doi.org/10.5281/zenodo.24854774). The paper is licensed under CC BY 4.0, the Python code under the MIT License, and the Lean code under the Apache License 2.0; see `LICENSE` and `lean/NOTICE`.
